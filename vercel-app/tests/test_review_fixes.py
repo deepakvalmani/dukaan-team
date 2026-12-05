@@ -95,7 +95,8 @@ def test_demo_login_per_ip_limit(client):
 
 
 # ---------- 4. honest /health ----------
-def test_health_reports_memory_db_and_session_secret(client):
+def test_health_reports_memory_db_and_session_secret(client, monkeypatch):
+    monkeypatch.delenv("SESSION_SECRET", raising=False)
     j = client.get("/health").json()
     assert j["db"] == "memory" and j["session_secret"] is False
 

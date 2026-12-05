@@ -76,14 +76,16 @@ def shop_summary(request: Request) -> dict:
 @router.get("/state")
 def state(request: Request):
     st = ctx(request)
-    convs = []
-    for c in st.conversations():
-        msgs = st.messages(c["id"], limit=1)
-        convs.append({**c, "last": msgs[-1]["text"] if msgs else ""})
-    rules = st.all_rules()
+    raw_convs = st.conversations()
+    last = st.last_messages([c["id"] for c in raw_convs])
+    convs = [{**c, "last": last.get(c["id"], "")} for c in raw_convs]
+    orders = st.orders()
+    counts = st.today_counts()
+    rules = dict(request.state.shop.get("rules") or {})  # the shop doc is already loaded by ctx
     user = request.state.user
-    return {"llm": llm_available(), "orders": st.orders(), "conversations": convs, "menu": st.menu_items(),
-            "counts": st.today_counts(), "shop": shop_summary(request), "rules": rules, "report": st.day_report(),
+    return {"llm": llm_available(), "orders": orders, "conversations": convs, "menu": st.menu_items(),
+            "counts": counts, "shop": shop_summary(request), "rules": rules,
+            "report": st.day_report(orders, raw_convs, counts),
             "audit": st.audit_rows(80), "customers": st.customers(), "flags": st.flags("open"),
             "user": {"name": user.get("name"), "email": user.get("email"), "picture": user.get("picture")}}
 

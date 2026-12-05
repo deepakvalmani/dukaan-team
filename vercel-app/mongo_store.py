@@ -86,6 +86,15 @@ class MongoStore:
             return_document=ReturnDocument.AFTER, projection={name: 1})
         return int((doc or {}).get(name, 1))
 
+    def reserve_seq(self, shop_id: str, name: str, n: int) -> int:
+        """Reserve `n` consecutive values of a counter in one round trip; returns the first one."""
+        if n <= 0:
+            return 0
+        doc = self.db.shops.find_one_and_update(
+            {"_id": _oid(shop_id)}, {"$inc": {name: int(n)}},
+            return_document=ReturnDocument.AFTER, projection={name: 1})
+        return int((doc or {}).get(name, n)) - int(n) + 1
+
 
 class ShopStore:
     """Everything a chef's shop owns: menu, rules, customers, conversations, orders, audit."""
@@ -127,12 +136,9 @@ class ShopStore:
         for item in data.get("items", []):
             self.upsert_menu_item(item)
 
-    def upsert_menu_item(self, item: dict) -> str:
-        iid = item.get("id") or item_id(item["name"])
-        key = {"shop_id": self.shop_id, "item_id": iid}
-        existing = self.db.menu_items.find_one(key, {"sold_today": 1})
-        sold = int(existing["sold_today"]) if existing else 0
-        doc = {
+    @staticmethod
+    def _menu_doc(item: dict, sold: int = 0) -> dict:
+        return {
             "name": item["name"], "description": item.get("description", ""),
             "price": int(item["price"]), "floor_price": int(item.get("floor_price", item["price"])),
             "prep_minutes": int(item.get("prep_minutes", 30)),
@@ -142,8 +148,23 @@ class ShopStore:
             "sold_today": int(item.get("sold_today", sold)),
             "available_today": bool(item.get("available_today", True)),
         }
-        self.db.menu_items.update_one(key, {"$set": doc}, upsert=True)
+
+    def upsert_menu_item(self, item: dict) -> str:
+        iid = item.get("id") or item_id(item["name"])
+        key = {"shop_id": self.shop_id, "item_id": iid}
+        existing = self.db.menu_items.find_one(key, {"sold_today": 1})
+        sold = int(existing["sold_today"]) if existing else 0
+        self.db.menu_items.update_one(key, {"$set": self._menu_doc(item, sold)}, upsert=True)
         return iid
+
+    def insert_menu(self, items: list[dict]) -> None:
+        """One round trip for a fresh shop's whole menu (no per-item upsert)."""
+        docs = []
+        for item in items:
+            docs.append({"shop_id": self.shop_id, "item_id": item.get("id") or item_id(item["name"]),
+                         **self._menu_doc(item)})
+        if docs:
+            self.db.menu_items.insert_many(docs)
 
     @staticmethod
     def _menu_row(r: dict) -> dict:
@@ -216,6 +237,26 @@ class ShopStore:
     def _customer(self, customer_id: Any) -> dict:
         return self.db.customers.find_one({"_id": _oid(customer_id)}) or {}
 
+    def _customers_by_id(self, ids: list) -> dict[str, dict]:
+        oids = list({_oid(i) for i in ids if i})
+        if not oids:
+            return {}
+        return {str(c["_id"]): c for c in self.db.customers.find({"_id": {"$in": oids}})}
+
+    def _rows_with_customers(self, rows: list[dict]) -> list[dict]:
+        """Attach phone/name to many rows with ONE customers query instead of one per row."""
+        cmap = self._customers_by_id([r.get("customer_id") for r in rows])
+        out = []
+        for r in rows:
+            r = dict(r)
+            r["id"] = str(r.pop("_id"))
+            r.pop("shop_id", None)
+            c = cmap.get(str(r.get("customer_id")), {})
+            r["phone"] = c.get("phone")
+            r["name"] = c.get("name")
+            out.append(r)
+        return out
+
     def set_customer_name(self, customer_id: Any, name: str) -> None:
         self.db.customers.update_one({"_id": _oid(customer_id)}, {"$set": {"name": name}})
 
@@ -229,10 +270,13 @@ class ShopStore:
         return {"orders": len(past), "last": past[0] if past else None}
 
     def customers(self) -> list[dict]:
+        done_by: dict[str, list[dict]] = {}
+        for o in self.db.chef_orders.find({"shop_id": self.shop_id, "status": {"$in": ["confirmed", "delivered"]}},
+                                          {"customer_id": 1, "total": 1, "created_at": 1}):
+            done_by.setdefault(str(o.get("customer_id")), []).append(o)
         out = []
         for c in self.db.customers.find({"shop_id": self.shop_id}):
-            done = list(self.db.chef_orders.find({"shop_id": self.shop_id, "customer_id": str(c["_id"]),
-                                                  "status": {"$in": ["confirmed", "delivered"]}}))
+            done = done_by.get(str(c["_id"]), [])
             c["id"] = str(c.pop("_id"))
             c.pop("shop_id", None)
             c["total_spent"] = sum(int(o.get("total") or 0) for o in done)
@@ -274,7 +318,7 @@ class ShopStore:
         q: dict = {"shop_id": self.shop_id}
         if state is not None:
             q["state"] = {"$in": [state] if isinstance(state, str) else list(state)}
-        return [self._conv_row(r) for r in self.db.conversations.find(q).sort("updated_at", DESCENDING)]
+        return self._rows_with_customers(list(self.db.conversations.find(q).sort("updated_at", DESCENDING)))
 
     def update_conversation(self, conversation_id: Any, **fields: Any) -> None:
         fields["updated_at"] = self._ts()
@@ -302,6 +346,19 @@ class ShopStore:
             r.pop("shop_id", None)
         return list(reversed(rows))
 
+    def last_messages(self, conversation_ids: list[str]) -> dict[str, str]:
+        """{conversation_id: text of its latest message} in one query."""
+        ids = [str(i) for i in conversation_ids]
+        if not ids:
+            return {}
+        out: dict[str, str] = {}
+        for m in self.db.messages.find({"shop_id": self.shop_id, "conversation_id": {"$in": ids}},
+                                       {"conversation_id": 1, "text": 1, "seq": 1}).sort("seq", DESCENDING):
+            out.setdefault(m["conversation_id"], m.get("text") or "")
+            if len(out) == len(ids):
+                break
+        return out
+
     # ---------- chef orders ----------
     def create_order(self, conversation_id: Any, customer_id: Any, items: list[dict], total: int,
                      floor_total: int = 0) -> str:
@@ -327,7 +384,7 @@ class ShopStore:
         q: dict = {"shop_id": self.shop_id}
         if status:
             q["status"] = status
-        return [self._order_row(r) for r in self.db.chef_orders.find(q).sort("seq", DESCENDING)]
+        return self._rows_with_customers(list(self.db.chef_orders.find(q).sort("seq", DESCENDING)))
 
     def order(self, order_id: Any) -> dict | None:
         r = self.db.chef_orders.find_one({"_id": _oid(order_id), "shop_id": self.shop_id})
@@ -373,10 +430,12 @@ class ShopStore:
                                                               "source": {"$ne": "chef"}, "ts": today}),
         }
 
-    def day_report(self) -> dict:
-        """Today's numbers in the shop's local day; 'awaiting' counts every open order whatever its age."""
+    def day_report(self, orders: list[dict] | None = None, convs: list[dict] | None = None,
+                   counts: dict | None = None) -> dict:
+        """Today's numbers in the shop's local day; 'awaiting' counts every open order whatever its age.
+        Callers that already hold orders/conversations/counts pass them in to save round trips."""
         today = self._today()
-        all_orders = self.orders()
+        all_orders = self.orders() if orders is None else orders
         orders = [o for o in all_orders if str(o.get("created_at") or "").startswith(today)]
         done = [o for o in orders if o["status"] in ("confirmed", "delivered")]
         revenue = sum(int(o["total"]) for o in done)
@@ -387,8 +446,8 @@ class ShopStore:
                 k = line.get("name") or line.get("item_id")
                 items[k] = items.get(k, 0) + int(line.get("qty", 1))
         top = sorted(items.items(), key=lambda kv: -kv[1])[:5]
-        convs = [c for c in self.conversations() if str(c.get("updated_at") or "").startswith(today)]
-        counts = self.today_counts()
+        convs = [c for c in (self.conversations() if convs is None else convs) if str(c.get("updated_at") or "").startswith(today)]
+        counts = self.today_counts() if counts is None else counts
         lowballs = self.db.audit.count_documents({"shop_id": self.shop_id, "agent": "guard",
                                                   "reason": {"$regex": "floor"}, "ts": {"$regex": f"^{today}"}})
         return {
