@@ -90,3 +90,7 @@ Send a test message: `python scripts/send_test.py +92300XXXXXXX`.
 If ngrok restarts, paste the new URL into the sandbox settings again. If
 Twilio misbehaves on stage, the Live chat tab uses the same `handle_inbound`
 call.
+
+## Deploy
+
+See [docs/DEPLOY.md](docs/DEPLOY.md): Streamlit Community Cloud (free) or Render/Railway. Vercel cannot run Streamlit.

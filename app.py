@@ -5,6 +5,14 @@ import os
 
 import streamlit as st
 
+# Streamlit Community Cloud keeps keys in st.secrets; expose them as env vars so agents.py sees them.
+try:
+    for _k in ("GEMINI_API_KEY", "GEMINI_MODEL", "TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_WHATSAPP_FROM"):
+        if _k in st.secrets and not os.environ.get(_k):
+            os.environ[_k] = str(st.secrets[_k])
+except Exception:  # no secrets file locally
+    pass
+
 # ---- agent: real one when merged, stub until then ----------------------------
 # Set DUKAAN_AGENT=stub to force the canned agent (useful for UI checks without the LLM).
 try:
