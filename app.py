@@ -128,6 +128,8 @@ with tab_chat:
     render_chat(store, run_agent, DEMO_LINES)
 
 with tab_menu:
+    from ui.menu_editor import render_editor
+    render_editor(store)
     items = store.menu_items()
     st.markdown('<div class="dk-h">Today\'s menu</div>', unsafe_allow_html=True)
     if items:
