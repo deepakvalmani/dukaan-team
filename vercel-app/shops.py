@@ -5,7 +5,7 @@ import json
 import re
 import secrets
 import unicodedata
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -85,7 +85,7 @@ def create_shop(mstore: MongoStore, owner_user_id: str, name: str, city: str = "
         "name": name, "slug": unique_slug(mstore, slugify(name)), "city": city, "whatsapp_number": whatsapp_number,
         "timezone": timezone or "Asia/Karachi", "owner_user_id": str(owner_user_id),
         "rules": default_rules(name, language), "setup_done": False, "setup_step": "menu",
-        "webhook_secret": new_webhook_secret(), "demo": False, "created_at": datetime.utcnow().replace(microsecond=0),
+        "webhook_secret": new_webhook_secret(), "demo": False, "created_at": datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0),
     }
     res = mstore.db.shops.insert_one(doc)
     doc["_id"] = res.inserted_id
@@ -99,8 +99,12 @@ def regenerate_webhook_secret(mstore: MongoStore, shop_id: str) -> str:
     return secret
 
 
-def create_demo_shop(mstore: MongoStore, now: datetime) -> tuple[dict, dict]:
-    """A throwaway copy of Amna's Kitchen with live-looking chats; expires 24h after `now`."""
+def create_demo_shop(mstore: MongoStore, now: datetime, local_now: datetime | None = None) -> tuple[dict, dict]:
+    """A throwaway copy of Amna's Kitchen with live-looking chats; expires 24h after `now` (UTC).
+
+    Chat and order timestamps are written in `local_now` (the shop's Karachi clock) like every other
+    timestamp the app stores."""
+    local_now = local_now or now
     snap = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     rules: dict[str, Any] = dict(snap["shop"])
     name = rules.get("shop.name") or "Amna's Kitchen"
@@ -120,7 +124,7 @@ def create_demo_shop(mstore: MongoStore, now: datetime) -> tuple[dict, dict]:
     st = mstore.for_shop(shop_id)
 
     def at(offset_min: Any) -> str:
-        return (now - timedelta(minutes=int(offset_min or 0))).replace(microsecond=0).isoformat()
+        return (local_now - timedelta(minutes=int(offset_min or 0))).replace(microsecond=0).isoformat()
 
     for item in snap["menu"]:
         st.upsert_menu_item(item)

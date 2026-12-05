@@ -5,6 +5,8 @@ import re
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from mongo_store import item_id
+
 STEPS = ["shop", "menu", "delivery", "style", "done"]
 STYLES = ("bundle_first", "flexible", "firm")
 TONES = ("warm", "short", "formal")
@@ -28,7 +30,7 @@ def _int(v: Any) -> int | None:
 
 
 def slug(name: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "_", (name or "").lower()).strip("_")
+    return item_id(name)
 
 
 def validate_shop(form: dict) -> list[str]:

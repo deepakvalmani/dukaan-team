@@ -6,6 +6,7 @@ shop and a session without Google.
 """
 from __future__ import annotations
 
+import contextvars
 import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
@@ -121,7 +122,7 @@ def check_csrf(session_token: str | None, token: str | None) -> bool:
     if not token:
         return False
     try:
-        return _serializer().loads(token, max_age=12 * 3600) == _hash(session_token or "")
+        return _serializer().loads(token, max_age=SESSION_DAYS * 86400) == _hash(session_token or "")
     except BadSignature:
         return False
 
@@ -171,15 +172,21 @@ def shop_now(shop: dict) -> datetime:
     return datetime.now(tz).replace(tzinfo=None)
 
 
+# The agent reads the clock through a module-level `now_fn`. Requests run concurrently in a thread
+# pool, so the current shop lives in a ContextVar (per request) and `now_fn` is installed once.
+_shop_ctx: contextvars.ContextVar[dict | None] = contextvars.ContextVar("kc_shop", default=None)
+customer_agent.now_fn = lambda: shop_now(_shop_ctx.get() or {})
+
+
 def bind(request: Request, shop: dict | None = None) -> ShopStore:
-    """ShopStore for the signed-in chef's shop; also rolls the daily counters and sets the agent clock."""
+    """ShopStore for the signed-in chef's shop; rolls the daily counters and sets the request's clock."""
     mstore: MongoStore = request.app.state.mstore
     if shop is None:
         shop = current_shop(request, current_user(request))
+    _shop_ctx.set(shop)
     st = mstore.for_shop(shop["_id"])
-    local_now = shop_now(shop)
-    st.reset_sold_if_new_day(local_now.strftime("%Y-%m-%d"))
-    customer_agent.now_fn = lambda: shop_now(shop)
+    st.now_fn = lambda: shop_now(shop)
+    st.reset_sold_if_new_day(shop_now(shop).strftime("%Y-%m-%d"))
     return st
 
 

@@ -9,7 +9,9 @@ whole dict; never addressed with a dotted `$set` path.
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -24,6 +26,14 @@ ACTIVE_STATES = ("new", "browsing", "asking", "building_cart", "negotiating", "c
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def item_id(name: str) -> str:
+    """Menu item id from a name: ascii slug, or a short hash when the name has no ascii letters (Urdu)."""
+    base = re.sub(r"[^a-z0-9]+", "_", (name or "").lower()).strip("_")
+    if base:
+        return base
+    return "item_" + hashlib.sha1((name or "").strip().encode("utf-8")).hexdigest()[:8]
 
 
 def _oid(value: Any) -> Any:
@@ -84,6 +94,15 @@ class ShopStore:
         self.root = root
         self.db = root.db
         self.shop_id = shop_id
+        self.now_fn = None  # auth.bind sets the shop-local clock; timestamps are written in it
+
+    def _ts(self) -> str:
+        if self.now_fn:
+            return self.now_fn().replace(microsecond=0).isoformat()
+        return _now_iso()
+
+    def _today(self) -> str:
+        return self._ts()[:10]
 
     # ---------- shop document ----------
     def shop(self) -> dict | None:
@@ -109,7 +128,7 @@ class ShopStore:
             self.upsert_menu_item(item)
 
     def upsert_menu_item(self, item: dict) -> str:
-        iid = item.get("id") or item["name"].lower().replace(" ", "_")
+        iid = item.get("id") or item_id(item["name"])
         key = {"shop_id": self.shop_id, "item_id": iid}
         existing = self.db.menu_items.find_one(key, {"sold_today": 1})
         sold = int(existing["sold_today"]) if existing else 0
@@ -184,7 +203,7 @@ class ShopStore:
     # ---------- customers ----------
     def upsert_customer(self, phone: str, name: str | None) -> dict:
         key = {"shop_id": self.shop_id, "phone": phone}
-        ts = _now_iso()
+        ts = self._ts()
         update: dict = {"$set": {"last_seen_at": ts},
                         "$setOnInsert": {"shop_id": self.shop_id, "phone": phone, "first_seen_at": ts,
                                          "orders_count": 0, "notes": ""}}
@@ -239,7 +258,7 @@ class ShopStore:
                                               "state": {"$in": list(ACTIVE_STATES)}}, sort=[("seq", DESCENDING)])
         if row:
             return self._conv_row(row)
-        ts = _now_iso()
+        ts = self._ts()
         doc = {"shop_id": self.shop_id, "seq": self.root.next_seq(self.shop_id, "conv_seq"),
                "customer_id": cid, "channel": channel, "state": "new", "cart": [], "agreed_total": 0,
                "floor_total": 0, "delivery": {}, "requested_time": None, "rounds": 0, "last_offer": None,
@@ -258,7 +277,7 @@ class ShopStore:
         return [self._conv_row(r) for r in self.db.conversations.find(q).sort("updated_at", DESCENDING)]
 
     def update_conversation(self, conversation_id: Any, **fields: Any) -> None:
-        fields["updated_at"] = _now_iso()
+        fields["updated_at"] = self._ts()
         self.db.conversations.update_one({"_id": _oid(conversation_id), "shop_id": self.shop_id}, {"$set": fields})
 
     def set_paused(self, conversation_id: Any, paused: bool) -> None:
@@ -271,7 +290,7 @@ class ShopStore:
                     reason: str | None = None, source: str | None = None) -> str:
         res = self.db.messages.insert_one({
             "shop_id": self.shop_id, "conversation_id": str(conversation_id),
-            "seq": self.root.next_seq(self.shop_id, "msg_seq"), "ts": _now_iso(), "direction": direction,
+            "seq": self.root.next_seq(self.shop_id, "msg_seq"), "ts": self._ts(), "direction": direction,
             "text": text, "state_after": state_after, "reason": reason, "source": source})
         return str(res.inserted_id)
 
@@ -290,7 +309,7 @@ class ShopStore:
             "shop_id": self.shop_id, "seq": self.root.next_seq(self.shop_id, "order_seq"),
             "conversation_id": str(conversation_id), "customer_id": str(customer_id), "items": list(items),
             "total": int(total), "floor_total": int(floor_total), "status": "awaiting_chef",
-            "eta_minutes": None, "ready_at": None, "created_at": _now_iso(), "decided_at": None,
+            "eta_minutes": None, "ready_at": None, "created_at": self._ts(), "decided_at": None,
             "decision_note": ""})
         self.db.customers.update_one({"_id": _oid(customer_id)}, {"$inc": {"orders_count": 1}})
         return str(res.inserted_id)
@@ -320,7 +339,7 @@ class ShopStore:
         self.db.chef_orders.update_one({"_id": _oid(order_id), "shop_id": self.shop_id}, {"$set": fields})
 
     def mark_delivered(self, order_id: Any) -> None:
-        self.update_order(order_id, status="delivered", decided_at=_now_iso())
+        self.update_order(order_id, status="delivered", decided_at=self._ts())
         o = self.order(order_id)
         if o:
             self.update_conversation(o["conversation_id"], state="closed")
@@ -330,7 +349,7 @@ class ShopStore:
     def add_flag(self, conversation_id: Any, kind: str, evidence: Any) -> str:
         res = self.db.conv_flags.insert_one({
             "shop_id": self.shop_id, "conversation_id": str(conversation_id), "kind": kind,
-            "evidence": evidence, "status": "open", "created_at": _now_iso()})
+            "evidence": evidence, "status": "open", "created_at": self._ts()})
         return str(res.inserted_id)
 
     def flags(self, status: str | None = "open") -> list[dict]:
@@ -345,16 +364,20 @@ class ShopStore:
 
     # ---------- reports ----------
     def today_counts(self) -> dict:
+        today = {"$regex": f"^{self._today()}"}
         return {
-            "conversations": self.db.conversations.count_documents({"shop_id": self.shop_id}),
-            "orders": self.db.chef_orders.count_documents({"shop_id": self.shop_id}),
-            "chef_actions": self.db.audit.count_documents({"shop_id": self.shop_id, "agent": "chef"}),
+            "conversations": self.db.conversations.count_documents({"shop_id": self.shop_id, "updated_at": today}),
+            "orders": self.db.chef_orders.count_documents({"shop_id": self.shop_id, "created_at": today}),
+            "chef_actions": self.db.audit.count_documents({"shop_id": self.shop_id, "agent": "chef", "ts": today}),
             "auto_replies": self.db.messages.count_documents({"shop_id": self.shop_id, "direction": "out",
-                                                              "source": {"$ne": "chef"}}),
+                                                              "source": {"$ne": "chef"}, "ts": today}),
         }
 
     def day_report(self) -> dict:
-        orders = self.orders()
+        """Today's numbers in the shop's local day; 'awaiting' counts every open order whatever its age."""
+        today = self._today()
+        all_orders = self.orders()
+        orders = [o for o in all_orders if str(o.get("created_at") or "").startswith(today)]
         done = [o for o in orders if o["status"] in ("confirmed", "delivered")]
         revenue = sum(int(o["total"]) for o in done)
         floor = sum(int(o.get("floor_total") or 0) for o in done)
@@ -364,13 +387,13 @@ class ShopStore:
                 k = line.get("name") or line.get("item_id")
                 items[k] = items.get(k, 0) + int(line.get("qty", 1))
         top = sorted(items.items(), key=lambda kv: -kv[1])[:5]
-        convs = self.conversations()
+        convs = [c for c in self.conversations() if str(c.get("updated_at") or "").startswith(today)]
         counts = self.today_counts()
         lowballs = self.db.audit.count_documents({"shop_id": self.shop_id, "agent": "guard",
-                                                  "reason": {"$regex": "floor"}})
+                                                  "reason": {"$regex": "floor"}, "ts": {"$regex": f"^{today}"}})
         return {
             "chats": len(convs), "orders": len(orders), "confirmed": len(done),
-            "awaiting": sum(1 for o in orders if o["status"] == "awaiting_chef"),
+            "awaiting": sum(1 for o in all_orders if o["status"] == "awaiting_chef"),
             "rejected": sum(1 for o in orders if o["status"] == "rejected"),
             "delivered": sum(1 for o in orders if o["status"] == "delivered"),
             "blocked": sum(1 for c in convs if c["state"] == "blocked"),
@@ -387,7 +410,7 @@ class ShopStore:
     def audit(self, agent: str, action: str, target_type: str, target_id: Any, reason: str) -> None:
         self.db.audit.insert_one({
             "shop_id": self.shop_id, "seq": self.root.next_seq(self.shop_id, "audit_seq"),
-            "ts": _now_iso(), "agent": agent, "action": action, "target_type": target_type,
+            "ts": self._ts(), "agent": agent, "action": action, "target_type": target_type,
             "target_id": target_id, "reason": reason,
         })
 

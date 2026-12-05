@@ -16,6 +16,8 @@ def test_same_phone_two_shops_separate_conversations(mstore):
     ca = a.get_or_create_conversation("0300-1", "X")
     cb = b.get_or_create_conversation("0300-1", "Y")
     assert ca["id"] != cb["id"] and a.conversation(cb["id"]) is None and b.conversations()[0]["name"] == "Y"
+    assert a.conversations()[0]["name"] == "X"  # B's name did not overwrite A's customer
+    assert mstore.db.customers.count_documents({"phone": "0300-1"}) == 2
 
 
 def test_menu_rules_orders_isolated(mstore):

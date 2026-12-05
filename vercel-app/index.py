@@ -23,6 +23,10 @@ from mongo_store import MongoStore  # noqa: E402
 
 def connect_mongo() -> MongoStore:
     uri = config.env("MONGODB_URI")
+    if config.env("VERCEL"):  # production: refuse to run on the in-memory fallback or a per-process secret
+        missing = [n for n in ("MONGODB_URI", "SESSION_SECRET") if not config.env(n)]
+        if missing:
+            raise RuntimeError(f"set {', '.join(missing)} in the Vercel project environment variables")
     if uri:
         from pymongo import MongoClient
         client = MongoClient(uri, serverSelectionTimeoutMS=8000, appname="kaamcrew")

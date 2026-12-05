@@ -19,12 +19,23 @@
     try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; }
   }
   function save(v) { localStorage.setItem(KEY, JSON.stringify(v)); }
+  // One random token per phone number, kept even after "not you?": it is what proves this browser
+  // owns the chat for that number, so the same person can always come back to it.
+  function tokenFor(phone) {
+    const k = KEY + ":tok:" + phone;
+    let t = localStorage.getItem(k);
+    if (!t) {
+      t = (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, "") : Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join(""));
+      localStorage.setItem(k, t);
+    }
+    return t;
+  }
 
   async function poll() {
     if (!who) return;
     const e = epoch;  // a send in flight bumps epoch; answers from before it are stale
     try {
-      const r = await fetch(`/api/public/${encodeURIComponent(PC.slug)}/messages?phone=${encodeURIComponent(who.phone)}`, {headers: {Accept: "application/json"}});
+      const r = await fetch(`/api/public/${encodeURIComponent(PC.slug)}/messages?phone=${encodeURIComponent(who.phone)}&token=${encodeURIComponent(tokenFor(who.phone))}`, {headers: {Accept: "application/json"}});
       if (!r.ok || e !== epoch) return;
       const data = await r.json();
       if (e !== epoch) return;
@@ -89,10 +100,11 @@
     try {
       const r = await fetch(`/api/public/${encodeURIComponent(PC.slug)}/chat`, {
         method: "POST", headers: {"Content-Type": "application/json", Accept: "application/json"},
-        body: JSON.stringify({phone: who.phone, name: who.name, text})});
+        body: JSON.stringify({phone: who.phone, name: who.name, text, token: tokenFor(who.phone)})});
       const data = await r.json().catch(() => ({}));
       typing.remove();
       if (r.status === 429) { mine.classList.remove("pending"); bubble("out", data.reply || "Please wait a few minutes.", "warn"); }
+      else if (r.status === 403) { mine.remove(); bubble("out", data.detail || "This number is used in another chat.", "warn"); }
       else if (!r.ok) { mine.classList.remove("pending"); bubble("out", data.detail || "Something went wrong, please try again.", "warn"); }
       else {
         if (data.reply) bubble("out", data.reply, "pending");
