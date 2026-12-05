@@ -173,6 +173,26 @@ html, body, [class*="css"], .stApp, .stMarkdown, button, input, textarea, select
 .dk-total { display:flex; align-items:center; justify-content:space-between; margin-top:10px; padding:10px 12px; background:#F3F6F5; border-radius:12px; }
 .dk-total .v { font-weight:800; font-size:18px; color:#132B2D; }
 .dk-msgbox { background:#DFF5E3; border:1px solid #bfe6c7; color:#1b6b34; border-radius:12px; padding:10px 12px; font-size:13px; margin:8px 0; }
+
+/* ---- mobile-first / WhatsApp feel ---- */
+.stButton > button, .stFormSubmitButton > button { min-height:44px; font-size:15px; }
+.stButton > button[kind="primary"], .stFormSubmitButton > button[kind="primary"] { background:#25D366; color:#0b3d22; }
+.stButton > button[kind="primary"]:hover { background:#1fbf5b; }
+.dk-timeline { display:flex; gap:6px; margin:10px 0 4px; }
+.dk-step { flex:1; text-align:center; font-size:11px; color:#8a9a9b; padding-top:8px; border-top:4px solid #E1E9E6; border-radius:3px; }
+.dk-step.done { border-top-color:#25D366; color:#132B2D; font-weight:600; }
+.dk-step .t { display:block; font-size:10px; color:#8a9a9b; font-weight:400; }
+.dk-tpl { font-size:11px; color:#6b7c7d; margin:-4px 0 6px; }
+@media (max-width: 900px) {
+  .block-container { padding-left:.6rem !important; padding-right:.6rem !important; }
+  .dk-top { flex-direction:column; align-items:flex-start; border-radius:0 0 18px 18px; margin:-0.6rem -.6rem 12px; padding:14px 16px; }
+  .dk-pills { justify-content:flex-start; }
+  .dk-kpis { grid-template-columns: repeat(2, 1fr); }
+  .dk-kpi .n { font-size:24px; }
+  [data-testid="stHorizontalBlock"] { flex-direction:column; }
+  [data-testid="stHorizontalBlock"] > div { width:100% !important; flex:1 1 100% !important; }
+  .dk-menu { grid-template-columns: 1fr !important; }
+}
 </style>
 """
 

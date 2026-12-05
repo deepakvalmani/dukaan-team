@@ -68,6 +68,9 @@ CREATE TABLE IF NOT EXISTS conv_flags(
 # Home-chef rule defaults (spec v3 §8). store.rule(key) falls back to these.
 DEFAULT_RULES: dict[str, Any] = {
     "shop.name": "Amna's Kitchen",
+    "chat.templates": ["Aaj ka special: Chicken Biryani, Rs 550 per plate 🍛",
+                       "Aaj kitchen band hai, kal zaroor! 🙏",
+                       "Order ready hai, 10 min mein pohanch jayega 🛵"],
     "negotiation.style": "bundle_first",
     "negotiation.max_discount_pct": 10,
     "negotiation.max_rounds": 3,
@@ -382,6 +385,18 @@ class Store:
     def menu_item(self, item_id: str) -> dict | None:
         r = self.one("SELECT * FROM menu_items WHERE id=?", (item_id,))
         return self._menu_row(r) if r else None
+
+    def set_available(self, item_id: str, available: bool) -> None:
+        """Sold-out toggle: the agent stops offering the item instantly."""
+        self.x("UPDATE menu_items SET available_today=? WHERE id=?", (1 if available else 0, item_id))
+        self.audit("chef", "edit_menu", "menu_item", 0, f"{item_id} {'back on' if available else 'sold out'}")
+
+    def customer_history(self, phone: str) -> dict:
+        """Customer memory: past confirmed/delivered orders for a phone, newest first."""
+        rows = self.q("""SELECT o.items_json, o.total, o.created_at FROM chef_orders o JOIN customers c ON c.id=o.customer_id
+                         WHERE c.phone=? AND o.status IN ('confirmed','delivered') ORDER BY o.id DESC LIMIT 5""", (phone,))
+        past = [{"items": json.loads(r["items_json"] or "[]"), "total": r["total"], "at": r["created_at"]} for r in rows]
+        return {"orders": len(past), "last": past[0] if past else None}
 
     def adjust_sold(self, item_id: str, delta: int) -> None:
         self.x("UPDATE menu_items SET sold_today = MAX(0, sold_today + ?) WHERE id=?", (delta, item_id))

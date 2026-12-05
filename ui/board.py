@@ -287,6 +287,8 @@ def render_drawer(store, agent) -> None:
             f'{" · " + esc(req) if req else ""}</span></div><div class="v">Rs {total}</div></div>',
             unsafe_allow_html=True)
 
+    if sel["kind"] == "order":
+        st.markdown(timeline_html(row), unsafe_allow_html=True)
     if sel["kind"] == "order" and row.get("status") == "awaiting_chef":
         st.markdown('<div class="dk-h">Your call</div>', unsafe_allow_html=True)
         t_confirm, t_counter, t_reject = st.tabs(["Confirm", "Counter", "Reject"])
@@ -328,6 +330,14 @@ def render_drawer(store, agent) -> None:
                          help="The agent stops replying here until you hand back"):
                 store.set_paused(conv_id, True)
                 st.rerun()
+        templates = store.rule("chat.templates", []) if hasattr(store, "rule") else []
+        if templates and hasattr(agent, "chef_send"):
+            st.markdown('<div class="dk-tpl">Quick replies · one tap sends</div>', unsafe_allow_html=True)
+            for i, tpl in enumerate(templates):
+                if st.button(tpl, key=f"tpl_{i}", use_container_width=True):
+                    agent.chef_send(store, conv_id, tpl)
+                    st.session_state.last_turn = {"Chef"}
+                    st.rerun()
         with st.form("chef_reply_form", clear_on_submit=True, border=False):
             r1, r2 = st.columns([4, 1])
             text = r1.text_input("Reply as chef", key="chef_reply_text", placeholder="Type to the customer yourself…",
@@ -341,6 +351,21 @@ def render_drawer(store, agent) -> None:
     st.markdown('<div class="dk-h">Transcript</div>', unsafe_allow_html=True)
     msgs = store.messages(conv_id, limit=50) if conv_id is not None else []
     st.markdown(bubbles_html(msgs, header=(name, phone)), unsafe_allow_html=True)
+
+
+def timeline_html(order: dict) -> str:
+    """Received -> confirmed -> cooking -> delivered, with times."""
+    status = order.get("status")
+    steps = [("Received", order.get("created_at"), True),
+             ("Confirmed", order.get("decided_at"), status in ("confirmed", "delivered")),
+             ("Cooking", order.get("ready_at"), status in ("confirmed", "delivered")),
+             ("Delivered", order.get("decided_at") if status == "delivered" else None, status == "delivered")]
+    if status in ("rejected", "countered"):
+        steps[1] = (styles_pretty(status).title(), order.get("decided_at"), True)
+    out = '<div class="dk-timeline">'
+    for label, ts, done in steps:
+        out += f'<div class="dk-step{" done" if done else ""}">{esc(label)}<span class="t">{esc(hhmm(ts)) if done and ts else "&nbsp;"}</span></div>'
+    return out + "</div>"
 
 
 def _decide(store, agent, sel: dict, decision: str, eta_minutes: int | None = None, note: str = "") -> None:

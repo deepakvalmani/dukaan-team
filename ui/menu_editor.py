@@ -241,13 +241,16 @@ def render_editor(store) -> None:
                                index=["roman_urdu", "english", "mixed"].index(cur.get("chat.language", "roman_urdu"))
                                if cur.get("chat.language") in ("roman_urdu", "english", "mixed") else 0)
             outside = st.text_input("Message outside kitchen hours", str(cur.get("chat.outside_hours_message", "")))
+            tpls = st.text_area("Quick replies (one per line, sent with one tap from an order)",
+                                "\n".join(cur.get("chat.templates") or []), height=90)
             ok = st.form_submit_button("Save profile", type="primary")
         if ok:
             if not shop.strip() or not sig.strip() or not greeting.strip():
                 st.error("Shop name, signature and greeting cannot be empty")
             else:
                 for k, v in {"shop.name": shop.strip(), "chat.signature": sig.strip(), "chat.greeting": greeting.strip(),
-                             "chat.tone": tone, "chat.language": lang, "chat.outside_hours_message": outside.strip()}.items():
+                             "chat.tone": tone, "chat.language": lang, "chat.outside_hours_message": outside.strip(),
+                             "chat.templates": [t.strip() for t in tpls.splitlines() if t.strip()]}.items():
                     store.set_rule(k, v)
                 store.audit("chef", "edit_profile", "rules", 0, f"shop={shop.strip()} tone={tone} lang={lang}")
                 st.toast("Profile saved")

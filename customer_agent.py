@@ -454,7 +454,13 @@ def heuristic_turn(store: Store, conv: dict, text: str, rules: dict) -> dict:
     names = ", ".join(f"{i['name']} (Rs {i['price']})" for i in store.menu_items(available_only=True)[:6])
     greet = rules.get("chat.greeting") or "Assalam o alaikum!"
     opener = greet if state == "new" else "Ji!"
-    p["reply"] = f"{opener} Aaj ka menu: {names}. {sig}"
+    hist = store.customer_history(conv.get("phone", "")) if hasattr(store, "customer_history") else {}
+    if state == "new" and hist.get("last"):
+        usual = ", ".join(f"{l.get('qty', 1)} x {l.get('name') or l.get('item_id')}" for l in hist["last"]["items"])
+        cname = conv.get("name") if conv.get("name") != conv.get("phone") else ""
+        p["reply"] = f"Welcome back{' ' + cname if cname else ''}! 😊 Pichli baar {usual} liya tha, wohi dobara? Aaj ka menu: {names}. {sig}"
+    else:
+        p["reply"] = f"{opener} Aaj ka menu: {names}. {sig}"
     p["next_state"] = "browsing" if not cart else state
     return p
 
@@ -481,6 +487,7 @@ def _payload(store: Store, conv: dict, text: str, rules: dict, now: datetime) ->
             "customer_name": None if conv.get("name") == conv.get("phone") else conv.get("name"),
             "cart": conv.get("cart") or [], "delivery": conv.get("delivery") or {},
             "requested_time": conv.get("requested_time"),
+            "customer_history": store.customer_history(conv.get("phone", "")) if hasattr(store, "customer_history") else {},
             "rules": {k: v for k, v in rules.items() if not k.startswith("safety.")},
             "menu": menu, "history": history, "customer_message": text}
 

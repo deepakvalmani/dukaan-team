@@ -153,6 +153,16 @@ with tab_menu:
                 f'<div class="dk-bar"><i style="width:{pct}%"></i></div>'
                 f'<div class="cap"><span>sold {sold} / {cap}</span><span>{max(0, cap - sold)} left</span></div></div>')
         st.markdown(f'<div class="dk-menu">{"".join(cards)}</div>', unsafe_allow_html=True)
+        if hasattr(store, "set_available"):
+            st.markdown('<div class="dk-h">Sold out? One tap</div>', unsafe_allow_html=True)
+            cols = st.columns(min(4, len(items)) or 1)
+            for idx, i in enumerate(items):
+                on = bool(i.get("available_today", True))
+                label = f"🚫 {i['name']}: mark sold out" if on else f"✅ {i['name']}: back on"
+                if cols[idx % len(cols)].button(label, key=f"avail_{i['id']}", use_container_width=True):
+                    store.set_available(i["id"], not on)
+                    st.toast(f"{i['name']} is {'sold out' if on else 'back on the menu'}; the assistant knows already.")
+                    st.rerun()
     else:
         st.markdown('<div class="dk-empty">Menu is empty. Load demo/menu.json via Reset demo.</div>',
                     unsafe_allow_html=True)
