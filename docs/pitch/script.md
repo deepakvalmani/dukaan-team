@@ -1,4 +1,4 @@
-# Dukaan Team for Home Chefs: 3-minute pitch script
+# KaamCrew for Home Chefs: 3-minute pitch script
 
 Spoken script with timestamps. One speaker, one laptop, one phone. The judge
 drives the conversation; nobody on the team types a customer message.
@@ -82,6 +82,6 @@ a cloud kitchen with three cooks can run the same board.
 
 ## 2:55 Close
 
-Dukaan Team lets a home chef cook while the agent talks. The agent
+KaamCrew lets a home chef cook while the agent talks. The agent
 negotiates inside the chef's rules, the chef taps once, and the customer
 gets a straight answer. Thank you.

@@ -7,7 +7,7 @@ be rewritten for the home-chef story.
 ## Prompt to paste into your chat
 
 ```
-You are writing the pitch for "Dukaan Team for Home Chefs", a hackathon MVP
+You are writing the pitch for "KaamCrew for Home Chefs", a hackathon MVP
 at GDG on Campus @ KSBL (2026-12-05). Read
 docs/superpowers/specs/2026-12-05-homechef-design.md sections 1, 2, 9 in
 the repo at <path>. Write generic, gender-neutral copy ("the chef", "they").

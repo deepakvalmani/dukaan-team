@@ -1,4 +1,4 @@
-# Dukaan Team for Home Chefs — design (v3, supersedes v2)
+# KaamCrew for Home Chefs — design (v3, supersedes v2)
 
 GDG on Campus @ KSBL, 2026-12-05. MVP to demo to a panel. Real messaging APIs
 come after the event; the demo runs on a simulated WhatsApp panel plus the

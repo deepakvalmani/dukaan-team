@@ -1,4 +1,4 @@
-# Dukaan Team — panel guide for the team
+# KaamCrew — panel guide for the team
 
 Read this once before the pitch. Section 1 is what everyone must be able to
 say in their own words. Section 2 is who answers what. Section 3 is the Q&A.
@@ -12,7 +12,7 @@ what was sold, what is left, what it cost or who still owes. Existing tools
 fail because they ask the seller to type everything into an English system
 their customers never see.
 
-Dukaan Team is a team of AI agents that read those chats and run the back
+KaamCrew is a team of AI agents that read those chats and run the back
 office. One agent reads every message and pulls out the orders and flags
 the scams. One keeps stock and the books and warns before a stock-out.
 One writes a short evening brief in Roman Urdu. The seller decides, per

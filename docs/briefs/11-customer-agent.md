@@ -6,7 +6,7 @@ Target: T0 tasks done in 35 minutes.
 ## Prompt to paste into your chat
 
 ```
-You are building the Customer Agent for "Dukaan Team for Home Chefs" in the
+You are building the Customer Agent for "KaamCrew for Home Chefs" in the
 repo at <path>. Read docs/briefs/10-homechef-shared-contract.md and
 docs/superpowers/specs/2026-12-05-homechef-design.md sections 3, 6, 7, 8.
 

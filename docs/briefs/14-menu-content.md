@@ -6,7 +6,7 @@ done in 15 minutes so the agent owner can test against real data.
 ## Prompt to paste into your chat
 
 ```
-You are writing demo content for "Dukaan Team for Home Chefs" in the repo
+You are writing demo content for "KaamCrew for Home Chefs" in the repo
 at <path>. Read the Menu JSON schema in
 docs/briefs/10-homechef-shared-contract.md and the demo script in
 docs/superpowers/specs/2026-12-05-homechef-design.md section 9.

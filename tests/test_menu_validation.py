@@ -1,4 +1,14 @@
-from ui.menu_editor import rows_from_items, save_items, save_rules, validate_items, validate_rules
+from ui.menu_editor import (rows_from_items, save_item_details, save_items, save_rules, split_list,
+                            validate_addons, validate_items, validate_rules)
+
+
+def test_item_details_roundtrip(store):
+    assert validate_addons([{"name": "Raita", "price": 0}, {"name": "", "price": 5}, {"name": "raita", "price": -1}])
+    save_item_details(store, "biryani_chicken", split_list("chicken, rice\nsaffron"), ["dairy"],
+                      [{"name": "Raita", "price": 0}, {"name": "Kebab", "price": 90}], ["single", "family"])
+    b = store.menu_item("biryani_chicken")
+    assert b["ingredients"] == ["chicken", "rice", "saffron"] and b["add_ons"][1] == {"name": "Kebab", "price": 90}
+    assert b["price"] == 550 and b["portions"] == ["single", "family"]
 
 GOOD = {"name": "Chicken Biryani", "price": 550, "floor_price": 500, "prep_minutes": 40, "daily_capacity": 20,
         "available_today": True, "description": ""}

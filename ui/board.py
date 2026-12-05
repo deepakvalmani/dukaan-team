@@ -173,6 +173,8 @@ def render_card(store, kind: str, row: dict, key: str, await_: bool = False) -> 
     else:
         status_bits = chip(str(row.get("state", "")).replace("_", " "), "blue")
     tail = last_message(store, conv_id, row)
+    if kind == "conv" and row.get("agent_paused"):
+        status_bits += chip("you are replying", "amber")
     pulse = '<span class="dk-pulse"></span>' if await_ else ""
     html = (
         f'<div class="dk-card {"await" if await_ else ""}">'
@@ -300,9 +302,40 @@ def render_drawer(store, agent) -> None:
             note = st.text_input("Reason (relayed politely)", key="reject_note", placeholder="e.g. chicken khatam")
             if st.button("Reject", key="btn_reject", use_container_width=True):
                 _decide(store, agent, sel, "reject", note=note)
+    elif sel["kind"] == "order" and row.get("status") == "confirmed":
+        st.info(f"Confirmed · ETA {row.get('eta_minutes')} min, ready at {hhmm(row.get('ready_at'))}")
+        if hasattr(store, "mark_delivered") and st.button("✅ Mark delivered", key="btn_delivered", use_container_width=True):
+            store.mark_delivered(sel["id"])
+            st.session_state.last_turn = {"Chef"}
+            st.rerun()
     elif sel["kind"] == "order":
-        st.info(f"Status: {row.get('status')}" + (f" · ETA {row.get('eta_minutes')} min, ready at {hhmm(row.get('ready_at'))}"
-                                                  if row.get("status") == "confirmed" else ""))
+        st.info(f"Status: {row.get('status')}")
+
+    # ---- take over / chef reply --------------------------------------------------
+    conv = store.conversation(conv_id) if conv_id is not None else None
+    if conv is not None and hasattr(store, "set_paused") and conv.get("state") not in ("closed", "blocked"):
+        paused = bool(conv.get("agent_paused"))
+        st.markdown('<div class="dk-h">Chat control</div>', unsafe_allow_html=True)
+        c1, c2 = st.columns([1, 1])
+        if paused:
+            st.markdown(chip("agent paused · you are replying", "amber"), unsafe_allow_html=True)
+            if c1.button("🤖 Hand back to agent", key="btn_handback", use_container_width=True):
+                store.set_paused(conv_id, False)
+                st.rerun()
+        else:
+            if c1.button("✋ Take over this chat", key="btn_takeover", use_container_width=True,
+                         help="The agent stops replying here until you hand back"):
+                store.set_paused(conv_id, True)
+                st.rerun()
+        with st.form("chef_reply_form", clear_on_submit=True, border=False):
+            r1, r2 = st.columns([4, 1])
+            text = r1.text_input("Reply as chef", key="chef_reply_text", placeholder="Type to the customer yourself…",
+                                 label_visibility="collapsed")
+            go = r2.form_submit_button("Send", use_container_width=True)
+        if go and text.strip():
+            agent.chef_send(store, conv_id, text.strip()) if hasattr(agent, "chef_send") else None
+            st.session_state.last_turn = {"Chef"}
+            st.rerun()
 
     st.markdown('<div class="dk-h">Transcript</div>', unsafe_allow_html=True)
     msgs = store.messages(conv_id, limit=50) if conv_id is not None else []

@@ -1,4 +1,4 @@
-"""Dukaan Team for Home Chefs - chef dashboard (Streamlit)."""
+"""KaamCrew for Home Chefs - chef dashboard (Streamlit)."""
 from __future__ import annotations
 
 import os
@@ -35,7 +35,7 @@ from ui import styles
 from ui.board import render_board, render_drawer
 from ui.chat import render_chat
 
-st.set_page_config(page_title="Amna's Kitchen · Dukaan Team", page_icon="🍛", layout="wide",
+st.set_page_config(page_title="Amna's Kitchen · KaamCrew", page_icon="🍛", layout="wide",
                    initial_sidebar_state="collapsed")
 styles.inject()
 
@@ -58,6 +58,8 @@ DEMO_LINES = [
 def run_agent(phone: str, name: str | None, text: str) -> dict:
     """Single place that calls the agent, so one click never calls it twice."""
     out = agent.handle_inbound(store, phone, name, text, channel="sim")
+    if out.get("source") == "paused":
+        st.toast("You have taken over this chat: the agent stayed quiet. Reply from the Orders drawer.")
     acted = {"Customer Agent"}
     if out.get("guards"):
         acted.add("Guard")
@@ -177,6 +179,19 @@ with tab_activity:
         flow += f'<div class="dk-node {"active" if on else ""}"><div class="k">{k}</div><div class="t">{t}</div><div class="s">{s}</div></div>'
     flow += "</div>"
     st.markdown(flow, unsafe_allow_html=True)
+    if hasattr(store, "day_report"):
+        rep = store.day_report()
+        st.markdown('<div class="dk-h">Day report</div>', unsafe_allow_html=True)
+        st.markdown(styles.kpis([
+            ("Revenue (confirmed)", f"Rs {rep['revenue']:,}", f"{rep['confirmed']} orders · {rep['delivered']} delivered", "#2b8a3e"),
+            ("Margin protected", f"Rs {rep['above_floor']:,}", f"{rep['lowballs_held']} lowball offers held at floor", "#F0A634"),
+            ("Chats handled", rep["chats"], f"{rep['blocked']} blocked · {rep['rejected']} rejected", "#1f4f8a"),
+            ("Your effort", f"{rep['chef_taps']} taps", f"vs {rep['auto_replies']} replies the agent wrote", "#5b3fa0"),
+        ]), unsafe_allow_html=True)
+        if rep["top_items"]:
+            st.markdown('<div class="dk-rules">' + "".join(
+                f'<div class="dk-rule"><b>{styles.esc(n)}</b> · {q} sold</div>' for n, q in rep["top_items"]) + "</div>",
+                unsafe_allow_html=True)
     st.markdown('<div class="dk-h">Audit log · every decision with its reason</div>', unsafe_allow_html=True)
     rows = store.audit_rows(80)
     if rows:

@@ -25,7 +25,7 @@ the account setup can start at minute 0.
 ## Prompt to paste into your chat
 
 ```
-You are adding a Twilio WhatsApp sandbox channel to "Dukaan Team for Home
+You are adding a Twilio WhatsApp sandbox channel to "KaamCrew for Home
 Chefs" in the repo at <path>. Read docs/briefs/10-homechef-shared-contract.md
 and docs/superpowers/specs/2026-12-05-homechef-design.md section 5.
 
@@ -56,7 +56,7 @@ Build:
    twilio.request_validator.RequestValidator when TWILIO_AUTH_TOKEN is set
    and the header X-Twilio-Signature is present; skip validation otherwise.
 
-3. scripts/send_test.py: sends "Hello from Dukaan Team" to a phone given
+3. scripts/send_test.py: sends "Hello from KaamCrew" to a phone given
    on argv via outbound.send, prints the result.
 
 4. README section "WhatsApp sandbox": the 6 setup steps above plus

@@ -1,4 +1,4 @@
-# Dukaan Team
+# KaamCrew
 
 Multi-agent back office for chat-based sellers. Six AI agents read a seller's
 WhatsApp/Instagram chats and keep the orders, stock, books, leads and customer

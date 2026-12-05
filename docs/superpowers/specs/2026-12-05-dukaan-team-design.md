@@ -1,4 +1,4 @@
-# Dukaan Team — design (v2)
+# KaamCrew — design (v2)
 
 Multi-agent back office for chat-based sellers, built for the GDG on Campus @ KSBL
 agentic-AI event, 2026-12-05. This document is the single source a builder works

@@ -452,7 +452,9 @@ def heuristic_turn(store: Store, conv: dict, text: str, rules: dict) -> dict:
         p["reply"] = "Great!"
         return p
     names = ", ".join(f"{i['name']} (Rs {i['price']})" for i in store.menu_items(available_only=True)[:6])
-    p["reply"] = f"Assalam o alaikum! Aaj ka menu: {names}. Kya pasand karenge? {sig}"
+    greet = rules.get("chat.greeting") or "Assalam o alaikum!"
+    opener = greet if state == "new" else "Ji!"
+    p["reply"] = f"{opener} Aaj ka menu: {names}. {sig}"
     p["next_state"] = "browsing" if not cart else state
     return p
 
@@ -493,6 +495,11 @@ def handle_inbound(store: Store, phone: str, name: str | None, text: str, channe
     result = {"reply": "", "state": conv["state"], "conversation_id": cid, "reason": "", "order_id": None,
               "guards": [], "source": "rule"}
 
+    if conv.get("agent_paused"):
+        # the chef has taken over this chat: store the message, reply nothing, let the chef answer
+        store.audit("customer_agent", "paused", "conversation", cid, "chef has taken over; no auto reply")
+        result.update(reason="chef has taken over this chat", source="paused")
+        return result
     if conv["state"] == "awaiting_chef":
         result.update(reply=HOLD_MESSAGE, reason="order with chef")
         store.add_message(cid, "out", HOLD_MESSAGE, state_after="awaiting_chef", reason="hold", source="rule")
@@ -595,6 +602,21 @@ def chef_decide(store: Store, order_id: int, decision: str, eta_minutes: int | N
     if conv.get("channel") == "whatsapp":
         _send_whatsapp(conv["phone"], msg)
     return {"customer_message": msg, "state": state}
+
+
+def chef_send(store: Store, conversation_id: int, text: str) -> dict:
+    """The chef types a message personally (while the agent is paused or any time)."""
+    conv = store.conversation(conversation_id)
+    if not conv:
+        raise ValueError(f"conversation {conversation_id} not found")
+    text = (text or "").strip()
+    if not text:
+        return {"sent": False}
+    store.add_message(conversation_id, "out", text, state_after=conv["state"], reason="chef typed", source="chef")
+    store.audit("chef", "reply", "conversation", conversation_id, text[:80])
+    if conv.get("channel") == "whatsapp":
+        _send_whatsapp(conv["phone"], text)
+    return {"sent": True, "state": conv["state"]}
 
 
 def _send_whatsapp(phone: str, text: str) -> None:

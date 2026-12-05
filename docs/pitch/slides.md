@@ -1,4 +1,4 @@
-# Dukaan Team for Home Chefs: slides
+# KaamCrew for Home Chefs: slides
 
 Seven slides. Title plus at most four bullets each.
 

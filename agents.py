@@ -1,4 +1,4 @@
-"""Dukaan Team agents: chat_analyzer (per event), books_agent + daily_brief (per day).
+"""KaamCrew agents: chat_analyzer (per event), books_agent + daily_brief (per day).
 
 Public API used by app.py:
     run_event_tick(store, day) -> dict

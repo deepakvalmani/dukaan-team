@@ -6,7 +6,7 @@ die on stage. Light coding (pytest scenarios), mostly running things.
 ## Prompt to paste into your chat
 
 ```
-You are the QA owner for "Dukaan Team for Home Chefs" in the repo at
+You are the QA owner for "KaamCrew for Home Chefs" in the repo at
 <path>. Read docs/briefs/10-homechef-shared-contract.md, spec sections 3
 and 9, and demo/README.md.
 

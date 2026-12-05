@@ -1,4 +1,4 @@
-"""SQLite store for the Dukaan Team MVP. One file, no ORM.
+"""SQLite store for the KaamCrew MVP. One file, no ORM.
 
 Every write that matters goes through a helper that also logs an audit row,
 so the UI can show *why* an agent did something.
@@ -80,6 +80,7 @@ DEFAULT_RULES: dict[str, Any] = {
     "chat.language": "roman_urdu",
     "chat.tone": "warm",
     "chat.signature": "- Amna's Kitchen",
+    "chat.greeting": "Assalam o alaikum! Amna's Kitchen mein khush aamdeed. Aaj kya khana pasand karenge?",
     "chat.outside_hours_message": "Kitchen 11 baje khulti hai, order note kar leti hoon.",
     "safety.block_patterns": ["otp", "account block", "verify", "click", "link", "advance payment", "pin"],
 }
@@ -127,6 +128,13 @@ class Store:
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(SCHEMA)
         self.conn.commit()
+        self._migrate()
+
+    def _migrate(self) -> None:
+        """Add columns introduced after the first schema, for databases created earlier."""
+        cols = {r["name"] for r in self.q("PRAGMA table_info(conversations)")}
+        if "agent_paused" not in cols:
+            self.x("ALTER TABLE conversations ADD COLUMN agent_paused INTEGER DEFAULT 0")
 
     # ---------- generic ----------
     def q(self, sql: str, params: Iterable = ()) -> list[dict]:
@@ -475,6 +483,42 @@ class Store:
     def order(self, order_id: int) -> dict | None:
         r = self.one("SELECT * FROM chef_orders WHERE id=?", (order_id,))
         return self._order_row(r) if r else None
+
+    def set_paused(self, conversation_id: int, paused: bool) -> None:
+        self.update_conversation(conversation_id, agent_paused=1 if paused else 0)
+        self.audit("chef", "take_over" if paused else "hand_back", "conversation", conversation_id,
+                   "chef is replying personally" if paused else "agent resumes")
+
+    def mark_delivered(self, order_id: int) -> None:
+        self.update_order(order_id, status="delivered", decided_at=_now_iso())
+        o = self.order(order_id)
+        if o:
+            self.update_conversation(o["conversation_id"], state="closed")
+        self.audit("chef", "delivered", "order", order_id, "handed to customer")
+
+    # ---------- day report ----------
+    def day_report(self) -> dict:
+        orders = self.orders()
+        done = [o for o in orders if o["status"] in ("confirmed", "delivered")]
+        revenue = sum(int(o["total"]) for o in done)
+        floor = sum(int(o.get("floor_total") or 0) for o in done)
+        items: dict[str, int] = {}
+        for o in done:
+            for l in o["items"]:
+                items[l.get("name") or l["item_id"]] = items.get(l.get("name") or l["item_id"], 0) + int(l.get("qty", 1))
+        top = sorted(items.items(), key=lambda kv: -kv[1])[:5]
+        convs = self.conversations()
+        counts = self.today_counts()
+        lowballs = int(self.one("SELECT COUNT(*) c FROM audit WHERE agent='guard' AND reason LIKE '%floor%'")["c"])
+        return {
+            "chats": len(convs), "orders": len(orders), "confirmed": len(done),
+            "awaiting": sum(1 for o in orders if o["status"] == "awaiting_chef"),
+            "rejected": sum(1 for o in orders if o["status"] == "rejected"),
+            "delivered": sum(1 for o in orders if o["status"] == "delivered"),
+            "blocked": sum(1 for c in convs if c["state"] == "blocked"),
+            "revenue": revenue, "above_floor": revenue - floor, "lowballs_held": lowballs,
+            "chef_taps": counts["chef_actions"], "auto_replies": counts["auto_replies"], "top_items": top,
+        }
 
     # ---------- counters / demo ----------
     def today_counts(self) -> dict:

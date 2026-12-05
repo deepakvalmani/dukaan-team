@@ -7,7 +7,7 @@ in the real one when brief 11 merges.
 ## Prompt to paste into your chat
 
 ```
-You are building the chef dashboard for "Dukaan Team for Home Chefs" in the
+You are building the chef dashboard for "KaamCrew for Home Chefs" in the
 repo at <path>. Read docs/briefs/10-homechef-shared-contract.md and
 docs/superpowers/specs/2026-12-05-homechef-design.md section 4 and 9.
 Streamlit 1.68 is installed; theme is in .streamlit/config.toml
@@ -24,7 +24,7 @@ Use store.Store from store.py and the helper names in the contract. If the
 new helpers are not merged yet, write a thin ui/fake_store.py with the same
 names over an in-memory dict so you can run; delete it at integration.
 
-Layout (st.set_page_config wide, title "Amna's Kitchen · Dukaan Team"):
+Layout (st.set_page_config wide, title "Amna's Kitchen · KaamCrew"):
 
 Sidebar: shop name, today's counters from store.today_counts(), LLM status
 (agents.llm_available() -> green/grey dot), Twilio status (env vars

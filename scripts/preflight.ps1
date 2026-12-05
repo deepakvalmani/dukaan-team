@@ -53,7 +53,7 @@ try {
 }
 
 Write-Host ""
-Write-Host "=== Dukaan Team preflight ===" -ForegroundColor Cyan
+Write-Host "=== KaamCrew preflight ===" -ForegroundColor Cyan
 $rows | Format-Table -AutoSize | Out-String | Write-Host
 $fails = @($rows | Where-Object { $_.Status -eq "FAIL" }).Count
 if ($fails -gt 0) { Write-Host "$fails check(s) FAILED" -ForegroundColor Red; exit 1 }

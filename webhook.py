@@ -21,7 +21,7 @@ from store import Store
 log = logging.getLogger("dukaan.webhook")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
 
-app = FastAPI(title="Dukaan Team WhatsApp webhook")
+app = FastAPI(title="KaamCrew WhatsApp webhook")
 store = Store(os.environ.get("DUKAAN_DB", "dukaan.sqlite"))
 
 FALLBACK_REPLY = "Thora issue aa gaya, 1 min mein reply karti hoon"

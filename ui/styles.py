@@ -208,7 +208,7 @@ def pill(on: bool, label: str, warn: bool = False) -> str:
     return f'<span class="dk-pill"><span class="d {cls}"></span>{esc(label)}</span>'
 
 
-def topbar(shop: str, pills_html: str, subtitle: str = "Dukaan Team · Customer Agent for home chefs") -> str:
+def topbar(shop: str, pills_html: str, subtitle: str = "KaamCrew · Customer Agent for home chefs") -> str:
     return (f'<div class="dk-top"><div class="dk-brand"><div class="dk-logo">{esc(shop[:1])}</div>'
             f'<div><div class="t">{esc(shop)}</div><div class="s">{esc(subtitle)}</div></div></div>'
             f'<div class="dk-pills">{pills_html}</div></div>')

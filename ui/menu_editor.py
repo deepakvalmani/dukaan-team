@@ -83,6 +83,38 @@ def validate_rules(r: dict) -> list[str]:
     return errs
 
 
+def validate_addons(rows: list[dict]) -> list[str]:
+    errs = []
+    seen = set()
+    for r in rows:
+        name = str(r.get("name") or "").strip()
+        if not name:
+            errs.append("add-on name is required")
+            continue
+        if name.lower() in seen:
+            errs.append(f"duplicate add-on {name}")
+        seen.add(name.lower())
+        p = _int(r.get("price"))
+        if p is None or p < 0:
+            errs.append(f"{name}: price must be 0 or more")
+    return errs
+
+
+def split_list(text: str) -> list[str]:
+    return [t.strip() for t in re.split(r"[,\n،]", text or "") if t.strip()]
+
+
+def save_item_details(store, item_id: str, ingredients: list[str], allergens: list[str],
+                      add_ons: list[dict], portions: list[str]) -> None:
+    item = store.menu_item(item_id)
+    if not item:
+        raise ValueError(f"unknown item {item_id}")
+    item.update(ingredients=ingredients, allergens=allergens,
+                add_ons=[{"name": str(a["name"]).strip(), "price": int(a["price"])} for a in add_ons], portions=portions)
+    store.upsert_menu_item(item)
+    store.audit("chef", "edit_item", "menu_item", 0, f"{item_id}: {len(add_ons)} add-ons, {len(ingredients)} ingredients")
+
+
 def parse_areas(v: Any) -> dict:
     if isinstance(v, dict):
         return {str(k): int(x) for k, x in v.items()}
@@ -164,6 +196,63 @@ def render_editor(store) -> None:
             st.rerun()
         c2.caption("Add a row for a new item. Ingredients and add-ons of existing items are kept.")
 
+    with st.expander("🧂 Item details (add-ons, ingredients, allergens, portions)", expanded=False):
+        items = store.menu_items()
+        if items:
+            names = {i["name"]: i["id"] for i in items}
+            pick = st.selectbox("Item", list(names), key="detail_pick")
+            item = store.menu_item(names[pick])
+            a, b = st.columns(2)
+            ingredients = a.text_area("Ingredients (comma separated)", ", ".join(item.get("ingredients") or []),
+                                      key=f"ing_{item['id']}", height=70)
+            allergens = b.text_area("Allergens (comma separated)", ", ".join(item.get("allergens") or []),
+                                    key=f"all_{item['id']}", height=70)
+            portions = st.text_input("Portions (comma separated)", ", ".join(item.get("portions") or []),
+                                     key=f"por_{item['id']}")
+            st.caption("Add-ons the agent may offer (price 0 = free; the agent can give the first one as a sweetener)")
+            addon_rows = st.data_editor(
+                [{"name": x.get("name", ""), "price": int(x.get("price", 0) or 0)} for x in (item.get("add_ons") or [])]
+                or [{"name": "", "price": 0}],
+                num_rows="dynamic", hide_index=True, use_container_width=True, key=f"addons_{item['id']}",
+                column_config={"name": st.column_config.TextColumn("Add-on", required=True),
+                               "price": st.column_config.NumberColumn("Price Rs", min_value=0, step=10)})
+            addons = [dict(r) for r in addon_rows] if isinstance(addon_rows, list) else addon_rows.to_dict("records")
+            addons = [r for r in addons if str(r.get("name") or "").strip()]
+            errs = validate_addons(addons)
+            for e in errs:
+                st.error(e)
+            if st.button("Save item details", type="primary", disabled=bool(errs), key="save_details"):
+                save_item_details(store, item["id"], split_list(ingredients), split_list(allergens), addons, split_list(portions))
+                st.toast(f"{item['name']} updated")
+                st.rerun()
+
+    with st.expander("🏠 Shop profile & greeting", expanded=False):
+        cur = store.all_rules()
+        with st.form("profile_form", border=False):
+            a, b = st.columns(2)
+            shop = a.text_input("Shop name", str(cur.get("shop.name", "")))
+            sig = b.text_input("Signature (end of every message)", str(cur.get("chat.signature", "")))
+            greeting = st.text_area("Greeting for a new customer", str(cur.get("chat.greeting", "")), height=70)
+            c, d = st.columns(2)
+            tone = c.selectbox("Tone", ["warm", "professional", "playful"],
+                               index=["warm", "professional", "playful"].index(cur.get("chat.tone", "warm"))
+                               if cur.get("chat.tone") in ("warm", "professional", "playful") else 0)
+            lang = d.selectbox("Language", ["roman_urdu", "english", "mixed"],
+                               index=["roman_urdu", "english", "mixed"].index(cur.get("chat.language", "roman_urdu"))
+                               if cur.get("chat.language") in ("roman_urdu", "english", "mixed") else 0)
+            outside = st.text_input("Message outside kitchen hours", str(cur.get("chat.outside_hours_message", "")))
+            ok = st.form_submit_button("Save profile", type="primary")
+        if ok:
+            if not shop.strip() or not sig.strip() or not greeting.strip():
+                st.error("Shop name, signature and greeting cannot be empty")
+            else:
+                for k, v in {"shop.name": shop.strip(), "chat.signature": sig.strip(), "chat.greeting": greeting.strip(),
+                             "chat.tone": tone, "chat.language": lang, "chat.outside_hours_message": outside.strip()}.items():
+                    store.set_rule(k, v)
+                store.audit("chef", "edit_profile", "rules", 0, f"shop={shop.strip()} tone={tone} lang={lang}")
+                st.toast("Profile saved")
+                st.rerun()
+
     with st.expander("⚙️ Edit rules (negotiation, delivery, hours)", expanded=False):
         cur = store.all_rules()
         with st.form("rules_form", border=False):
@@ -178,7 +267,7 @@ def render_editor(store) -> None:
             buf = c.number_input("Buffer minutes", 0, 180, int(cur.get("kitchen.buffer_minutes", 15)))
             par = a.number_input("Max parallel orders", 1, 50, int(cur.get("kitchen.max_parallel_orders", 4)))
             pickup = b.checkbox("Pickup allowed", bool(cur.get("delivery.pickup_allowed", True)))
-            sig = c.text_input("Signature", str(cur.get("chat.signature", "")))
+            sig = str(cur.get("chat.signature", "")) or "-"
             areas = st.text_area("Delivery areas and fees (JSON)", json.dumps(cur.get("delivery.areas", {}), ensure_ascii=False),
                                  height=70)
             submitted = st.form_submit_button("Save rules", type="primary")
@@ -186,7 +275,7 @@ def render_editor(store) -> None:
             new = {"negotiation.style": style, "negotiation.max_discount_pct": pct, "negotiation.max_rounds": rounds,
                    "negotiation.allow_free_addon_as_sweetener": sweet, "kitchen.hours": hours.strip(),
                    "kitchen.buffer_minutes": buf, "kitchen.max_parallel_orders": par, "delivery.pickup_allowed": pickup,
-                   "chat.signature": sig.strip(), "delivery.areas": areas}
+                   "chat.signature": sig, "delivery.areas": areas}
             errs = validate_rules(new)
             if errs:
                 for e in errs:

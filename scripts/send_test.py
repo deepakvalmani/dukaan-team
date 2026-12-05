@@ -16,7 +16,7 @@ def main() -> int:
     if len(sys.argv) < 2:
         print(__doc__.strip())
         return 2
-    result = outbound.send(sys.argv[1], "Hello from Dukaan Team")
+    result = outbound.send(sys.argv[1], "Hello from KaamCrew")
     print(result)
     return 0 if result.get("sent") else 1
 
