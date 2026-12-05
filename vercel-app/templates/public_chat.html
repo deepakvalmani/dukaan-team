@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ shop.name }} · order chat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/kc.css">
+</head>
+<body class="pc-body">
+<div class="pc-wrap">
+  <header class="pc-head">
+    <div class="dk-av" style="background:#1C4042;width:40px;height:40px;font-size:17px">{{ shop.name[:1]|upper }}</div>
+    <div>
+      <div class="pc-title">{{ shop.name }}</div>
+      <div class="pc-sub">{{ "Order assistant · replies in seconds" if english else "Order assistant · fauran jawab" }}{% if shop.city %} · {{ shop.city }}{% endif %}</div>
+    </div>
+    <button class="kc-btn sm pc-menu-btn" onclick="toggleMenu()">{{ "Menu" if english else "Menu dekhein" }}</button>
+  </header>
+
+  <section id="pc-menu" class="pc-menu" hidden>
+    {% for it in menu %}
+    <div class="pc-item"><span>{{ it.name }}</span><b>Rs {{ "{:,}".format(it.price|int) }}</b></div>
+    {% else %}<div class="kc-help">{{ "Menu coming soon." if english else "Menu jald aa raha hai." }}</div>{% endfor %}
+  </section>
+
+  <section id="pc-start" class="pc-start">
+    <h1>{{ "Start your order" if english else "Apna order shuru karein" }}</h1>
+    <p class="kc-help">{{ "Your number lets the kitchen find your chat again. No account needed." if english else "Aapka number kitchen ko aapki chat dhoondne mein madad karta hai. Account ki zaroorat nahi." }}</p>
+    <label class="kc-label">{{ "Your name" if english else "Aapka naam" }}</label>
+    <input class="kc-input" id="pc-name" maxlength="60" placeholder="{{ 'e.g. Sara' if english else 'maslan Sara' }}">
+    <label class="kc-label">{{ "WhatsApp number" if english else "WhatsApp number" }}</label>
+    <input class="kc-input" id="pc-phone" inputmode="tel" maxlength="20" placeholder="03xx-xxxxxxx">
+    <button class="kc-btn primary" style="width:100%;margin-top:14px" onclick="startChat()">{{ "Start chatting" if english else "Chat shuru karein" }}</button>
+  </section>
+
+  <section id="pc-chat" class="pc-chat" hidden>
+    <div id="pc-log" class="pc-log"></div>
+    <form class="pc-compose" onsubmit="return sendMsg(event)">
+      <input class="kc-input" id="pc-text" maxlength="2000" autocomplete="off" placeholder="{{ 'Type your message…' if english else 'Message likhein…' }}">
+      <button class="kc-btn primary" type="submit">{{ "Send" if english else "Bhejein" }}</button>
+    </form>
+    <div class="pc-foot"><span id="pc-who"></span> · <a href="#" onclick="resetChat();return false">{{ "not you?" if english else "aap nahi?" }}</a></div>
+  </section>
+</div>
+<script>
+  window.PC = {slug: {{ slug|tojson }}, greeting: {{ greeting|tojson }}, shop: {{ shop.name|tojson }}};
+</script>
+<script src="/static/chat.js"></script>
+</body>
+</html>

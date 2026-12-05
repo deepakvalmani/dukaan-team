@@ -1,4 +1,77 @@
-# Deploying KaamCrew (chef dashboard)
+# Deploying KaamCrew
+
+Two deployables live in this repo:
+
+- **KaamCrew for Home Chefs** (`vercel-app/`): the FastAPI web app with Google sign-in,
+  per-chef shops and the public chat link. Production target is Vercel + MongoDB Atlas.
+  See the first section.
+- **Streamlit demo dashboard** (`app.py`): the original single-shop hackathon dashboard.
+  It cannot run on Vercel; the later sections cover Streamlit Cloud, Render and Railway.
+
+## Production (Vercel + MongoDB Atlas + Google)
+
+### 1. MongoDB Atlas (free M0)
+
+1. <https://cloud.mongodb.com> -> Create a project -> **Build a Database** -> **M0 Free**,
+   region closest to your users (Mumbai for Pakistan).
+2. **Database Access** -> Add New Database User: password auth, role *Read and write to any
+   database*. Keep the password.
+3. **Network Access** -> Add IP Address -> **Allow access from anywhere** (`0.0.0.0/0`).
+   Vercel functions have no fixed IP.
+4. **Connect** -> Drivers -> copy the URI and fill in the user and password. That is
+   `MONGODB_URI`. The app creates its collections and indexes on first start.
+
+### 2. Google OAuth client
+
+1. <https://console.cloud.google.com/apis/credentials> -> Create Credentials ->
+   **OAuth client ID** -> Application type **Web application**.
+2. Authorised JavaScript origin: `https://<app>.vercel.app`.
+   Authorised redirect URI: `https://<app>.vercel.app/auth/google/callback`.
+3. Copy the client ID and secret. Under **OAuth consent screen** add the `email` and
+   `profile` scopes and, while in Testing, add your testers' Gmail addresses.
+
+### 3. Vercel project
+
+1. Vercel -> Add New Project -> import `deepakvalmani/dukaan-team`.
+2. **Root Directory**: `vercel-app`. Framework preset: FastAPI (auto-detected).
+   `vercel-app/vercel.json` routes every path to `index.py` with a 60 s limit for Gemini calls.
+3. **Environment Variables** (all environments):
+
+   | Variable | Value |
+   |---|---|
+   | `MONGODB_URI` | the Atlas URI from step 1 |
+   | `MONGODB_DB` | `kaamcrew` (optional, default) |
+   | `GEMINI_API_KEY` | your Gemini key |
+   | `GEMINI_MODEL` | `gemini-3.5-flash-lite` |
+   | `GOOGLE_CLIENT_ID` | from step 2 |
+   | `GOOGLE_CLIENT_SECRET` | from step 2 |
+   | `SESSION_SECRET` | 32+ random characters (`python -c "import secrets;print(secrets.token_urlsafe(32))"`) |
+   | `BASE_URL` | `https://<app>.vercel.app` (no trailing slash) |
+
+4. **Deploy**, then redeploy once after adding variables (they are read at cold start).
+5. Check `https://<app>.vercel.app/health`: `db: ok`, `google: true`, `llm: true`.
+
+### 4. Smoke test
+
+```
+python scripts/e2e_demo.py https://<app>.vercel.app
+```
+
+It creates a demo kitchen, runs a three-line order through the assistant, confirms it as the
+chef and prints `OK`. Then sign in with Google, finish the wizard, open **Settings** and share
+your chat link (`/c/<your-slug>`).
+
+Notes:
+- Demo kitchens expire after 24 h and are purged on the next demo login.
+- Without `GOOGLE_CLIENT_ID` the login page only offers the demo. Without `MONGODB_URI` data
+  lives in memory and vanishes on every cold start: fine locally, never in production.
+- WhatsApp routes are shown as "Coming soon"; the per-shop webhook
+  `POST /hook/<slug>/<secret>` already accepts the AutoResponder-for-WA shape
+  (`{"query": {"sender", "message"}}`) and answers `{"replies": [{"message": ...}]}`.
+
+---
+
+# Streamlit demo dashboard
 
 The dashboard is a **Streamlit** app: a long-running Python server. It cannot run on
 Vercel (Vercel only runs short serverless functions). Use one of the hosts below.

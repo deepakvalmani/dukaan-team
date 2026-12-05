@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Customers{% endblock %}
+{% block content %}
+<div class="kc-page-h"><h1>Customers</h1><span class="kc-help">Everyone who has chatted with your assistant. Regulars are greeted by name and offered their usual.</span></div>
+<div class="kc-card" style="padding:10px 16px">
+  <div id="custtable">
+  {% if customers %}
+  <table class="kc-table">
+    <tr><th>Customer</th><th>Phone</th><th>Orders</th><th>Last order</th><th>Total spent</th><th></th></tr>
+    {% for c in customers %}
+    <tr>
+      <td><b>{{ c.name }}</b></td>
+      <td>{{ c.phone }}</td>
+      <td>{{ c.orders_count or 0 }}</td>
+      <td>{{ (c.last_order_at or "—")|replace("T", " ") }}</td>
+      <td>Rs {{ "{:,}".format(c.total_spent or 0) }}</td>
+      <td><a class="kc-btn sm" href="/app/chat?phone={{ c.phone|urlencode }}">Open chat</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <div class="kc-empty">No customers yet. They appear after the first chat.</div>
+  {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script>KC.page = "customers";</script><script src="/static/app.js"></script>{% endblock %}

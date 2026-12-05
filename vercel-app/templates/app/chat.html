@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Live chat{% endblock %}
+{% block content %}
+<div class="kc-page-h"><h1>Live chat</h1><span class="kc-help">Type as a customer would on WhatsApp. The assistant replies within your rules and shows why under each message.</span></div>
+<div class="cols" style="grid-template-columns:1fr 2.6fr">
+  <div>
+    <div class="kc-card" style="padding:14px 16px">
+      <div class="dk-h" style="margin-top:0">Who is typing?</div>
+      <select class="kc-select" id="pick" onchange="pickChange()"></select>
+      <div id="newcust" style="margin-top:8px">
+        <label class="kc-label">Phone</label><input class="kc-input" id="phone" value="0300-1234567">
+        <label class="kc-label">Name (optional)</label><input class="kc-input" id="cname" value="">
+      </div>
+      <div class="dk-h">Try a sample order</div>
+      <div id="quick"></div>
+      <p class="kc-help">Share <b>{{ public_link }}</b> with real customers: they chat on that page and appear here.</p>
+    </div>
+  </div>
+  <div>
+    <div id="chatbox"></div>
+    <form class="chatform" onsubmit="event.preventDefault(); sendChat();">
+      <input class="kc-input" id="text" placeholder="Type as the customer…" autocomplete="off">
+      <button class="kc-btn primary" id="sendbtn" type="submit" style="flex:1">Send</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script>KC.page = "chat";</script><script src="/static/app.js"></script>{% endblock %}

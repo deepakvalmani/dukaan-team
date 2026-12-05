@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Menu & rules{% endblock %}
+{% block content %}
+<div class="kc-page-h"><h1>Menu &amp; rules</h1><span class="kc-help">Everything the assistant knows about your kitchen. Changes apply from the next reply.</span></div>
+<div id="menu-forms">
+  <details open>
+    <summary>🍛 Edit menu (prices, floor, prep, capacity, availability)</summary>
+    <table class="ed" id="edtable"></table>
+    <div class="kc-row" style="padding:10px 0"><button class="kc-btn primary sm" onclick="saveMenu()">Save menu</button><span class="kc-help">Floor is the lowest price the assistant will ever accept.</span></div>
+    <div class="dk-h">Add an item</div>
+    <table class="ed"><tr><th>Name</th><th>Price Rs</th><th>Floor Rs</th><th>Prep min</th><th>Per day</th><th>Description</th><th></th></tr>
+      <tr><td><input id="new-name" placeholder="Chicken Karahi"></td><td><input id="new-price" type="number" min="1"></td><td><input id="new-floor" type="number" min="1" placeholder="= price"></td><td><input id="new-prep" type="number" min="1" value="30"></td><td><input id="new-cap" type="number" min="0" value="20"></td><td><input id="new-desc" placeholder="optional"></td><td><button class="kc-btn sm" onclick="addItem()">Add</button></td></tr></table>
+    <div style="height:10px"></div>
+  </details>
+  <div class="kc-card" id="details-box" hidden style="margin-bottom:10px">
+    <h2>Details · <span id="d-title"></span></h2>
+    <p class="sub">What the assistant can tell customers about this dish.</p>
+    <div class="kc-grid2">
+      <div><label class="kc-label">Ingredients (comma separated)</label><input class="kc-input" id="d-ingr"></div>
+      <div><label class="kc-label">Allergens (comma separated)</label><input class="kc-input" id="d-allg"></div>
+      <div><label class="kc-label">Portions (comma separated)</label><input class="kc-input" id="d-port" placeholder="single, family (4)"></div>
+      <div><label class="kc-label">Add-ons, one per line as Name: price</label><textarea class="kc-textarea" id="d-addons" rows="3" placeholder="Raita: 50&#10;Salad: 40"></textarea></div>
+    </div>
+    <label class="kc-label">Description</label><input class="kc-input" id="d-desc">
+    <div class="kc-row" style="margin-top:12px"><button class="kc-btn primary sm" onclick="saveDetails()">Save details</button><button class="kc-btn sm" onclick="document.getElementById('details-box').hidden=true">Cancel</button></div>
+  </div>
+  <details>
+    <summary>🏠 Shop profile &amp; greeting</summary>
+    <div class="kc-grid2">
+      <div><label class="kc-label">Shop name</label><input class="kc-input" id="r-shop"></div>
+      <div><label class="kc-label">Signature (end of every message)</label><input class="kc-input" id="r-sig"></div>
+    </div>
+    <label class="kc-label">Greeting for a new customer</label><textarea class="kc-textarea" id="r-greet" rows="2"></textarea>
+    <div class="kc-grid2">
+      <div><label class="kc-label">Tone</label><select class="kc-select" id="r-tone"><option value="warm">warm</option><option value="short">short</option><option value="formal">formal</option></select></div>
+      <div><label class="kc-label">Language</label><select class="kc-select" id="r-lang"><option value="roman_urdu">Roman Urdu</option><option value="english">English</option><option value="mixed">Mixed</option></select></div>
+    </div>
+    <label class="kc-label">Quick replies (one per line, one tap sends from the Orders drawer)</label><textarea class="kc-textarea" id="r-tpl" rows="3"></textarea>
+    <div style="padding:10px 0"><button class="kc-btn primary sm" onclick="saveProfile()">Save profile</button></div>
+  </details>
+  <details>
+    <summary>⚙️ Edit rules (negotiation, delivery, hours)</summary>
+    <div class="kc-grid3">
+      <div><label class="kc-label">Negotiation style</label><select class="kc-select" id="r-style"><option value="bundle_first">bundle first</option><option value="firm">firm</option><option value="flexible">flexible</option></select></div>
+      <div><label class="kc-label">Max discount %</label><input class="kc-input" type="number" id="r-disc" min="0" max="50"></div>
+      <div><label class="kc-label">Max rounds before asking you</label><input class="kc-input" type="number" id="r-rounds" min="1" max="10"></div>
+      <div><label class="kc-label">Kitchen hours (HH:MM-HH:MM)</label><input class="kc-input" id="r-hours"></div>
+      <div><label class="kc-label">Buffer minutes</label><input class="kc-input" type="number" id="r-buf" min="0" max="180"></div>
+      <div><label class="kc-label">Orders at once</label><input class="kc-input" type="number" id="r-par" min="1"></div>
+    </div>
+    <label class="kc-label">Delivery areas and fees, one per line as Area: fee (empty = pickup only)</label><textarea class="kc-textarea" id="r-areas" rows="4" placeholder="Gulshan: 150&#10;DHA: 250"></textarea>
+    <div class="kc-row" style="margin-top:8px"><label><input type="checkbox" id="r-pickup"> Pickup allowed</label><label><input type="checkbox" id="r-sweet"> May offer a free add-on as a sweetener</label></div>
+    <div style="padding:10px 0"><button class="kc-btn primary sm" onclick="saveRules()">Save rules</button></div>
+  </details>
+</div>
+<div class="dk-h">Today's menu</div>
+<div class="dk-menu" id="menucards"></div>
+<div class="dk-h">How your assistant sells today</div>
+<div class="dk-rules" id="rulesum"></div>
+{% endblock %}
+{% block scripts %}<script>KC.page = "menu";</script><script src="/static/app.js"></script>{% endblock %}

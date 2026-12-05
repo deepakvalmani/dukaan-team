@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up your kitchen · KaamCrew</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/kc.css">
+<style>
+  .wz { max-width: 820px; margin: 0 auto; padding: 28px 18px 60px; }
+  .wz-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+  .wz-head .brand { display:flex; align-items:center; gap:10px; font-weight:800; font-size:18px; }
+  .wz-head .logo { width:36px; height:36px; border-radius:11px; background:var(--amber); display:grid; place-items:center; font-weight:800; }
+  .wz-steps { display:flex; gap:8px; margin-bottom:18px; }
+  .wz-steps div { flex:1; text-align:center; font-size:11px; font-weight:700; color:var(--muted); padding-top:8px; border-top:5px solid #DCE5E2; border-radius:3px; text-transform:uppercase; letter-spacing:.4px; }
+  .wz-steps div.done { border-top-color:var(--green); color:var(--ink); } .wz-steps div.on { border-top-color:var(--amber); color:var(--ink); }
+  .wz .kc-card { padding:24px 26px; }
+  .wz h1 { font-size:24px; margin-bottom:4px; } .wz .lead { color:var(--muted); margin:0 0 16px; }
+  .wz-actions { display:flex; gap:10px; justify-content:space-between; align-items:center; margin-top:20px; flex-wrap:wrap; }
+  .wz-err { background:#FBE0DD; color:#9b2a1f; border-radius:12px; padding:10px 14px; margin-bottom:12px; font-size:13px; }
+  .wz-err ul { margin:4px 0 0 18px; padding:0; }
+  table.wz-t { width:100%; border-collapse:collapse; } table.wz-t th { text-align:left; font-size:11px; color:var(--muted); text-transform:uppercase; padding:6px 4px; } table.wz-t td { padding:3px 4px; }
+  table.wz-t input { width:100%; padding:8px 9px; border:1px solid rgba(19,43,45,.16); border-radius:9px; }
+  table.wz-t .x { background:none; border:1px solid rgba(19,43,45,.14); border-radius:8px; width:30px; height:30px; cursor:pointer; margin:0; }
+  .slug { font-size:12px; color:var(--muted); margin-top:4px; } .slug b { color:var(--ink); }
+  .wz-link { background:#F3F6F5; border-radius:12px; padding:12px 14px; font-family:ui-monospace, Menlo, Consolas, monospace; font-size:13px; word-break:break-all; }
+  .wz-done { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:16px; }
+  .wz-done a { display:block; text-align:center; }
+  @media (max-width:700px) { .wz-done { grid-template-columns:1fr; } .wz-steps div { font-size:9px; } }
+</style>
+</head>
+<body>
+<div class="wz">
+  <div class="wz-head">
+    <div class="brand"><div class="logo">K</div>KaamCrew</div>
+    {% if shop and shop.setup_done %}<a class="kc-btn sm" href="/app">← Back to dashboard</a>{% else %}
+    <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="kc-btn sm ghost" type="submit">Sign out</button></form>{% endif %}
+  </div>
+  <div class="wz-steps">
+    {% for s, label in [("shop", "1 · Shop"), ("menu", "2 · Menu"), ("delivery", "3 · Delivery"), ("style", "4 · Selling style"), ("done", "5 · Done")] %}
+    <div class="{{ 'on' if s == step else ('done' if steps.index(s) < steps.index(step) else '') }}">{{ label }}</div>
+    {% endfor %}
+  </div>
+
+  <div class="kc-card">
+    {% if errors %}<div class="wz-err">Please fix these before continuing:<ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+
+    {% if step == "shop" %}
+    <h1>Tell us about your kitchen</h1>
+    <p class="lead">This is what your customers see. You can change everything later in Settings.</p>
+    <form method="post" action="/setup/shop" id="f">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="kc-grid2">
+        <div><label class="kc-label">Shop name *</label><input class="kc-input" name="name" value="{{ v.name }}" required minlength="2" maxlength="60" placeholder="Amna's Kitchen" oninput="slugPreview(this.value)">
+          <div class="slug">Your chat link: <b>{{ base_url }}/c/<span id="slug">{{ v.slug or "your-kitchen" }}</span></b></div></div>
+        <div><label class="kc-label">City</label><input class="kc-input" name="city" value="{{ v.city }}" placeholder="Karachi"></div>
+        <div><label class="kc-label">WhatsApp number</label><input class="kc-input" name="whatsapp_number" value="{{ v.whatsapp_number }}" placeholder="+92 300 1234567"><div class="kc-help">Optional. Shown to customers on your chat page.</div></div>
+        <div><label class="kc-label">Timezone</label><select class="kc-select" name="timezone">{% for tz in timezones %}<option value="{{ tz }}" {{ 'selected' if tz == v.timezone else '' }}>{{ tz }}</option>{% endfor %}</select></div>
+        <div><label class="kc-label">Assistant language</label><select class="kc-select" name="language">
+          <option value="roman_urdu" {{ 'selected' if v.language == 'roman_urdu' else '' }}>Roman Urdu</option>
+          <option value="english" {{ 'selected' if v.language == 'english' else '' }}>English</option>
+          <option value="mixed" {{ 'selected' if v.language == 'mixed' else '' }}>Mixed (Roman Urdu with English)</option></select></div>
+        <div><label class="kc-label">Signature line</label><input class="kc-input" name="signature" value="{{ v.signature }}" placeholder="- Amna's Kitchen"><div class="kc-help">Added to the end of the assistant's replies. Leave empty for "- Shop name".</div></div>
+      </div>
+      <label class="kc-label">Greeting</label><textarea class="kc-textarea" name="greeting" rows="2" placeholder="Leave empty for a default greeting in your language">{{ v.greeting }}</textarea>
+      <div class="wz-actions"><span></span><button class="kc-btn primary" type="submit">Continue →</button></div>
+    </form>
+
+    {% elif step == "menu" %}
+    <h1>What's on the menu?</h1>
+    <p class="lead">Price is what you ask; floor is the lowest you will ever accept. The assistant never goes below it.</p>
+    <form method="post" action="/setup/sample-menu" style="margin-bottom:12px"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="kc-btn sm" type="submit">Load sample menu (Amna's Kitchen)</button></form>
+    <form method="post" action="/setup/menu" id="f">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <table class="wz-t" id="items">
+        <thead><tr><th style="width:26%">Item</th><th>Price Rs</th><th>Floor Rs</th><th>Prep min</th><th>Per day</th><th style="width:26%">Description</th><th></th></tr></thead>
+        <tbody>
+        {% for it in items %}
+        <tr><td><input name="name[]" value="{{ it.name }}" placeholder="Chicken Biryani"></td><td><input name="price[]" type="number" min="1" value="{{ it.price }}"></td><td><input name="floor[]" type="number" min="1" value="{{ it.floor_price }}"></td><td><input name="prep[]" type="number" min="1" value="{{ it.prep_minutes }}"></td><td><input name="cap[]" type="number" min="0" value="{{ it.daily_capacity }}"></td><td><input name="desc[]" value="{{ it.description }}"></td><td><button type="button" class="x" onclick="this.closest('tr').remove()">×</button></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <button type="button" class="kc-btn sm" style="margin-top:8px" onclick="addRow()">+ Add item</button>
+      <div class="wz-actions">
+        <form method="post" action="/setup/skip/menu"></form>
+        <button class="kc-btn ghost" type="submit" formaction="/setup/skip/menu" formnovalidate>Skip for now</button>
+        <button class="kc-btn primary" type="submit">Save &amp; continue →</button>
+      </div>
+    </form>
+
+    {% elif step == "delivery" %}
+    <h1>Delivery and kitchen hours</h1>
+    <p class="lead">Only these areas get delivery. No areas means pickup only. Orders outside kitchen hours are noted for the next opening.</p>
+    <form method="post" action="/setup/delivery" id="f">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <table class="wz-t" id="areas">
+        <thead><tr><th>Area</th><th style="width:30%">Delivery fee Rs</th><th></th></tr></thead>
+        <tbody>
+        {% for a, fee in areas.items() %}
+        <tr><td><input name="area[]" value="{{ a }}"></td><td><input name="fee[]" type="number" min="0" value="{{ fee }}"></td><td><button type="button" class="x" onclick="this.closest('tr').remove()">×</button></td></tr>
+        {% endfor %}
+        <tr><td><input name="area[]" placeholder="Gulshan"></td><td><input name="fee[]" type="number" min="0" placeholder="150"></td><td><button type="button" class="x" onclick="this.closest('tr').remove()">×</button></td></tr>
+        </tbody>
+      </table>
+      <button type="button" class="kc-btn sm" style="margin-top:8px" onclick="addArea()">+ Add area</button>
+      <div class="kc-grid2" style="margin-top:8px">
+        <div><label class="kc-label">Kitchen hours</label><input class="kc-input" name="hours" value="{{ v.hours }}" placeholder="11:00-22:00"><div class="kc-help">Opening-closing, 24h clock.</div></div>
+        <div><label class="kc-label">&nbsp;</label><label class="kc-row" style="padding:10px 0"><input type="checkbox" name="pickup" {{ 'checked' if v.pickup else '' }}> Customers can pick up from the kitchen</label></div>
+      </div>
+      <div class="wz-actions">
+        <button class="kc-btn ghost" type="submit" formaction="/setup/skip/delivery" formnovalidate>Skip for now</button>
+        <button class="kc-btn primary" type="submit">Save &amp; continue →</button>
+      </div>
+    </form>
+
+    {% elif step == "style" %}
+    <h1>How should the assistant sell?</h1>
+    <p class="lead">These rules are enforced in code on every reply, whatever the customer says.</p>
+    <form method="post" action="/setup/style" id="f">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="kc-grid2">
+        <div><label class="kc-label">Haggling style</label><select class="kc-select" name="negotiation.style">
+          <option value="bundle_first" {{ 'selected' if v.style == 'bundle_first' else '' }}>Bundle first: offer a free add-on before any discount</option>
+          <option value="flexible" {{ 'selected' if v.style == 'flexible' else '' }}>Flexible: small discounts are fine</option>
+          <option value="firm" {{ 'selected' if v.style == 'firm' else '' }}>Firm: list price, politely</option></select></div>
+        <div><label class="kc-label">Max discount %</label><input class="kc-input" type="number" min="0" max="50" name="negotiation.max_discount_pct" value="{{ v.max_discount }}"></div>
+        <div><label class="kc-label">Haggling rounds before asking you</label><input class="kc-input" type="number" min="1" max="10" name="negotiation.max_rounds" value="{{ v.max_rounds }}"></div>
+        <div><label class="kc-label">Tone</label><select class="kc-select" name="chat.tone">
+          <option value="warm" {{ 'selected' if v.tone == 'warm' else '' }}>Warm</option><option value="short" {{ 'selected' if v.tone == 'short' else '' }}>Short</option><option value="formal" {{ 'selected' if v.tone == 'formal' else '' }}>Formal</option></select></div>
+        <div><label class="kc-label">Language</label><select class="kc-select" name="chat.language">
+          <option value="roman_urdu" {{ 'selected' if v.language == 'roman_urdu' else '' }}>Roman Urdu</option><option value="english" {{ 'selected' if v.language == 'english' else '' }}>English</option><option value="mixed" {{ 'selected' if v.language == 'mixed' else '' }}>Mixed</option></select></div>
+        <div><label class="kc-label">&nbsp;</label><label class="kc-row" style="padding:10px 0"><input type="checkbox" name="sweetener" {{ 'checked' if v.sweetener else '' }}> May offer a free add-on as a sweetener</label></div>
+      </div>
+      <div class="wz-actions">
+        <button class="kc-btn ghost" type="submit" formaction="/setup/skip/style" formnovalidate>Skip for now</button>
+        <button class="kc-btn primary" type="submit">Save &amp; continue →</button>
+      </div>
+    </form>
+
+    {% else %}
+    <h1>Your assistant is ready 🎉</h1>
+    <p class="lead">Share this link with customers, or try it yourself first. WhatsApp connection options are on their way.</p>
+    <div class="wz-link">{{ public_link }}</div>
+    <div class="wz-done">
+      <a class="kc-btn" href="/app/chat">Test your assistant</a>
+      <a class="kc-btn" href="/app/whatsapp">Connect WhatsApp</a>
+      <a class="kc-btn" href="{{ public_link }}" target="_blank" rel="noopener">Open the chat page</a>
+    </div>
+    <form method="post" action="/setup/done" class="wz-actions"><input type="hidden" name="csrf" value="{{ csrf }}"><span></span><button class="kc-btn primary" type="submit">Go to my dashboard →</button></form>
+    {% endif %}
+  </div>
+</div>
+<script>
+  function slugPreview(v) { const s = v.toLowerCase().replace(/'/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "your-kitchen"; document.getElementById("slug").textContent = s; }
+  function addRow() { const tb = document.querySelector("#items tbody"); const tr = document.createElement("tr");
+    tr.innerHTML = '<td><input name="name[]" placeholder="Item name"></td><td><input name="price[]" type="number" min="1"></td><td><input name="floor[]" type="number" min="1"></td><td><input name="prep[]" type="number" min="1" value="30"></td><td><input name="cap[]" type="number" min="0" value="20"></td><td><input name="desc[]"></td><td><button type="button" class="x" onclick="this.closest(\'tr\').remove()">×</button></td>';
+    tb.appendChild(tr); tr.querySelector("input").focus(); }
+  function addArea() { const tb = document.querySelector("#areas tbody"); const tr = document.createElement("tr");
+    tr.innerHTML = '<td><input name="area[]"></td><td><input name="fee[]" type="number" min="0"></td><td><button type="button" class="x" onclick="this.closest(\'tr\').remove()">×</button></td>';
+    tb.appendChild(tr); tr.querySelector("input").focus(); }
+  if (document.querySelector("#items tbody") && !document.querySelector("#items tbody tr")) { addRow(); addRow(); addRow(); }
+</script>
+</body>
+</html>

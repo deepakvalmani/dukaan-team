@@ -1,0 +1,5 @@
+<div class="kc-kpis">
+  {% for k in kpis %}
+  <div class="kc-kpi" style="--c:{{ k.color }}"><div class="n">{{ k.value }}</div><div class="l">{{ k.label }}</div><div class="h">{{ k.hint }}</div></div>
+  {% endfor %}
+</div>

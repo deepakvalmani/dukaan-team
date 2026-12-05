@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Activity{% endblock %}
+{% block content %}
+<div class="kc-page-h"><h1>Activity</h1><span class="kc-help">What your assistant did today, and why. Nothing here needs a developer to read.</span></div>
+<div class="dk-flow" id="flow">
+  {% for k, t, s in [("Customer", "WhatsApp / web", "asks, haggles, orders"), ("Your assistant", "talks for you", "menu, prices, add-ons, delivery details"), ("Your rules", "always applied", "floor price · capacity · timing · areas · safety"), ("You", "one tap", "confirm · counter · decline")] %}
+  {% if not loop.first %}<div class="dk-arrow">›</div>{% endif %}
+  <div class="dk-node"><div class="k">{{ k }}</div><div class="t">{{ t }}</div><div class="s">{{ s }}</div></div>
+  {% endfor %}
+</div>
+<div class="dk-h">Day report</div>
+<div class="kc-kpis" id="report">
+  <div class="kc-kpi" style="--c:#2b8a3e"><div class="n">Rs {{ "{:,}".format(report.revenue or 0) }}</div><div class="l">Revenue (confirmed)</div><div class="h">{{ report.confirmed or 0 }} orders · {{ report.delivered or 0 }} delivered</div></div>
+  <div class="kc-kpi" style="--c:#F0A634"><div class="n">Rs {{ "{:,}".format(report.above_floor or 0) }}</div><div class="l">Margin protected</div><div class="h">{{ report.lowballs_held or 0 }} lowball offers held at floor</div></div>
+  <div class="kc-kpi" style="--c:#1f4f8a"><div class="n">{{ report.chats or 0 }}</div><div class="l">Chats handled</div><div class="h">{{ report.blocked or 0 }} blocked · {{ report.rejected or 0 }} rejected</div></div>
+  <div class="kc-kpi" style="--c:#5b3fa0"><div class="n">{{ report.chef_taps or 0 }} taps</div><div class="l">Your effort</div><div class="h">vs {{ report.auto_replies or 0 }} replies your assistant wrote</div></div>
+</div>
+<div class="dk-rules" id="topitems" style="margin-top:10px">
+  {% for name, qty in report.top_items or [] %}<div class="dk-rule"><b>{{ name }}</b> · {{ qty }} sold</div>{% endfor %}
+</div>
+<div class="dk-h">What happened · and why</div>
+<div class="dk-log" id="log">
+  {% if log %}
+  {% for a in log %}
+  <div class="dk-logrow"><span class="t">{{ a.time or ("#" ~ a.id) }}</span><span class="a {{ a.agent }}">{{ a.who }}</span><span>{{ a.what }}</span><span class="r" title="{{ a.why }}">{{ a.why }}</span></div>
+  {% endfor %}
+  {% else %}
+  <div class="kc-empty">Nothing happened yet. Start a chat.</div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script>KC.page = "activity";</script><script src="/static/app.js"></script>{% endblock %}

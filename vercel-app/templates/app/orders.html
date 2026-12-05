@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Orders{% endblock %}
+{% block content %}
+<div class="kc-page-h"><h1>Orders</h1><span class="kc-help">Tap a card to see the chat and decide. Updates every 5 seconds.</span></div>
+<div class="cols" id="orders-cols">
+  <div id="board"><div class="kc-empty">Loading your board…</div></div>
+  <div id="drawer" hidden></div>
+</div>
+{% endblock %}
+{% block scripts %}<script>KC.page = "orders";</script><script src="/static/app.js"></script>{% endblock %}
