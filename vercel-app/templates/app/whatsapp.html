@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Connect WhatsApp{% endblock %}
+{% block content %}
+<div class="kc-page-h"><h1>Connect WhatsApp</h1><span class="kc-help">Your assistant already answers on your chat link. WhatsApp routes are on the way.</span></div>
+
+<div class="kc-card" style="margin-bottom:16px">
+  <div class="kc-row" style="justify-content:space-between;align-items:flex-start;gap:16px">
+    <div>
+      <div class="kc-row" style="gap:10px"><span class="kc-chip amber">Not connected</span><h2 style="margin:0">WhatsApp status</h2></div>
+      <p class="sub" style="margin-top:8px">Customers can order right now through your chat link below. When a WhatsApp route opens, messages to {{ shop.whatsapp_number or "your number" }} will land in the same inbox, with the same rules.</p>
+    </div>
+    <div style="text-align:right;flex:none">
+      <div class="kc-help">Your chat link</div>
+      <div class="kc-row" style="justify-content:flex-end"><a class="kc-btn sm" href="{{ public_link }}" target="_blank" rel="noopener">Open</a><button class="kc-btn sm" onclick="navigator.clipboard.writeText({{ public_link|tojson }}).then(()=>toast('Link copied'))">Copy link</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="kc-grid3">
+  <div class="kc-card wa-route">
+    <div class="kc-row" style="justify-content:space-between"><h2>Official WhatsApp (Meta)</h2><span class="kc-chip">Coming soon</span></div>
+    <p class="sub">Keep using WhatsApp on your phone; the assistant answers from the same number through Meta's coexistence API.</p>
+    <p class="sub">Needs a Facebook Business verification. We will walk you through it when it opens.</p>
+  </div>
+  <div class="kc-card wa-route">
+    <div class="kc-row" style="justify-content:space-between"><h2>Phone auto-responder</h2><span class="kc-chip">Coming soon</span></div>
+    <p class="sub">An Android app on your phone forwards each incoming WhatsApp message to this address and sends the reply back.</p>
+    <p class="sub">Works with any WhatsApp number today, no business verification. Your phone must stay on and online.</p>
+    <label class="kc-label">Your webhook address</label>
+    <div class="wz-link" id="hook-url" style="background:#F3F6F5;border-radius:12px;padding:10px 12px;font-family:ui-monospace,Consolas,monospace;font-size:12px;word-break:break-all">{{ hook_url }}</div>
+    <div class="kc-row" style="margin-top:10px">
+      <button class="kc-btn sm" onclick="navigator.clipboard.writeText(document.getElementById('hook-url').textContent.trim()).then(()=>toast('Webhook address copied'))">Copy</button>
+      {% if not shop.demo %}<button class="kc-btn sm" onclick="regenSecret()">Regenerate secret</button>{% endif %}
+    </div>
+    <div class="kc-help" style="margin-top:6px">Anyone with this address can send messages as your customers. Regenerate it if it leaks; the old one stops working at once.</div>
+  </div>
+  <div class="kc-card wa-route">
+    <div class="kc-row" style="justify-content:space-between"><h2>QR chat link</h2><span class="kc-chip">Coming soon</span></div>
+    <p class="sub">A printable QR code and a wa.me link that open a chat with your assistant, for menus, packaging and Instagram.</p>
+    <p class="sub">Until then, share your chat link above anywhere you like; it works the same way.</p>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  async function regenSecret() {
+    if (!confirm("Regenerate the webhook secret? The current address stops working immediately.")) return;
+    const r = await api("/api/settings/webhook-secret", {});
+    document.getElementById("hook-url").textContent = {{ (base_url ~ "/hook/" ~ shop.slug ~ "/")|tojson }} + r.secret;
+    toast("New secret ready, copy the new address");
+  }
+</script>
+{% endblock %}

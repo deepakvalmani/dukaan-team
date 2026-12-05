@@ -75,6 +75,12 @@ def settings_page(request: Request):
     return render(request, "app/settings.html", "settings", timezones=wizard.TIMEZONES)
 
 
+@router.get("/app/whatsapp")
+def whatsapp_page(request: Request):
+    return render(request, "app/whatsapp.html", "whatsapp",
+                  hook_url=lambda st: f"{config.BASE_URL}/hook/{request.state.shop['slug']}/{request.state.shop.get('webhook_secret', '')}")
+
+
 @router.get("/app/activity")
 def activity_page(request: Request):
     return render(request, "app/activity.html", "activity",

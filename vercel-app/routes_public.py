@@ -148,6 +148,35 @@ def public_messages(request: Request, slug: str, phone: str = ""):
     return {"messages": msgs, "state": conv.get("state"), "agent_paused": bool(conv.get("agent_paused"))}
 
 
+# ---------- WhatsApp webhook (per-shop secret URL; AutoResponder-for-WA shape or plain) ----------
+@router.post("/hook/{slug}/{secret}")
+async def whatsapp_hook(request: Request, slug: str, secret: str):
+    mstore = request.app.state.mstore
+    shop = mstore.db.shops.find_one({"slug": slug, "setup_done": True})
+    if not shop or not secret or not secrets.compare_digest(str(shop.get("webhook_secret") or ""), secret):
+        raise HTTPException(404, "no such hook")
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(400, "json body required")
+    if not isinstance(body, dict):
+        raise HTTPException(400, "json object required")
+    q = body.get("query") if isinstance(body.get("query"), dict) else {}
+    phone = _clean_phone(str(body.get("phone") or q.get("sender") or ""))
+    text = str(body.get("text") or body.get("message") or q.get("message") or "").strip()
+    name = str(body.get("name") or q.get("senderName") or body.get("senderName") or "").strip()[:60] or None
+    if not phone or not text:
+        raise HTTPException(400, "sender and message required")
+    if mstore.rate_limit_hit(f"hook:{slug}", 120, 60, auth.utcnow()):
+        return JSONResponse({"reply": "", "replies": []}, status_code=429)
+    shop["_id"] = str(shop["_id"])
+    request.state.shop = shop
+    st = auth.bind(request, shop)
+    out = agent.handle_inbound(st, phone, name, text[:2000], channel="whatsapp")
+    reply = out.get("reply") or ""
+    return {**out, "replies": [{"message": reply}] if reply else []}
+
+
 @router.get("/dashboard.jpg")
 def shot():
     return FileResponse(HERE / "dashboard.jpg", media_type="image/jpeg")

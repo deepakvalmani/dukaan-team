@@ -384,6 +384,14 @@ def settings_clear_chats(request: Request, body: Csrf | None = None):
     return {"ok": True}
 
 
+@router.post("/settings/webhook-secret")
+def settings_webhook_secret(request: Request, body: Csrf | None = None):
+    st = guard(request, body.csrf if body else None)
+    secret = shops.regenerate_webhook_secret(request.app.state.mstore, request.state.shop["_id"])
+    st.audit("chef", "edit_profile", "shop", 0, "regenerated the WhatsApp webhook secret")
+    return {"ok": True, "secret": secret}
+
+
 @router.post("/settings/delete-shop")
 def settings_delete_shop(request: Request, body: Csrf | None = None):
     guard(request, body.csrf if body else None)
