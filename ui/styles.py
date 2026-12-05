@@ -64,3 +64,26 @@ def chip(text: str, tone: str = "grey") -> str:
 
 def dot(on: bool, label: str) -> str:
     return f'<span class="dk-dot {"on" if on else "off"}"></span>{esc(label)}'
+
+
+def bubbles_html(messages: list[dict], show_sub: bool = True) -> str:
+    """WhatsApp-style transcript: customer right (green), agent left (white)."""
+    parts = ['<div class="dk-panel">']
+    if not messages:
+        parts.append('<div class="dk-empty">No messages yet. Say salaam to start.</div>')
+    for m in messages:
+        side = "cust" if m.get("direction") == "in" else "agent"
+        parts.append(f'<div class="dk-row {side}"><div class="dk-bubble {side}">{esc(m.get("text"))}</div>')
+        if side == "agent" and show_sub:
+            bits = []
+            if m.get("state_after"):
+                bits.append(chip(m["state_after"], "blue"))
+            if m.get("reason"):
+                bits.append(esc(m["reason"]))
+            if m.get("source"):
+                bits.append(f"· {esc(m['source'])}")
+            if bits:
+                parts.append(f'<div class="dk-sub">{" ".join(bits)}</div>')
+        parts.append("</div>")
+    parts.append("</div>")
+    return "".join(parts)
