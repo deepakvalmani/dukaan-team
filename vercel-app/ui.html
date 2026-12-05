@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KaamCrew · Chef dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#132B2D; --teal:#1C4042; --amber:#F0A634; --green:#25D366; --bg:#EEF3F1; --muted:#6b7c7d; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:'Plus Jakarta Sans', -apple-system, 'Segoe UI', sans-serif; background:var(--bg); color:var(--ink); }
+  .top { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background:linear-gradient(120deg,#132B2D,#1C4042 60%,#235052); color:#fff; padding:14px 20px; }
+  .brand { display:flex; align-items:center; gap:12px; } .logo { width:40px; height:40px; border-radius:12px; background:var(--amber); color:var(--ink); display:grid; place-items:center; font-weight:800; font-size:20px; }
+  .brand .t { font-weight:800; font-size:18px; } .brand .s { font-size:12px; opacity:.75; }
+  .pill { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; padding:6px 10px; border-radius:999px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.14); margin-left:6px; }
+  .pill i { width:8px; height:8px; border-radius:50%; background:#8aa0a1; } .pill.on i { background:#3DDC84; } .pill.warn i { background:var(--amber); }
+  .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; padding:12px 20px 0; }
+  .kpi { background:#fff; border-radius:14px; padding:12px 14px; border-left:5px solid var(--c,#F0A634); }
+  .kpi .n { font-size:26px; font-weight:800; } .kpi .l { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; font-weight:600; }
+  main { display:grid; grid-template-columns:1.1fr 1.3fr 1fr; gap:14px; padding:14px 20px 30px; }
+  .panel { background:#fff; border-radius:16px; padding:14px; border:1px solid rgba(19,43,45,.06); box-shadow:0 1px 3px rgba(19,43,45,.06); min-height:200px; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.6px; color:#3f5254; margin:0 0 10px; }
+  input, select, textarea { font:inherit; padding:9px 10px; border:1px solid rgba(19,43,45,.16); border-radius:10px; width:100%; }
+  button { font:inherit; font-weight:700; padding:10px 14px; border-radius:10px; border:1px solid rgba(19,43,45,.14); background:#fff; color:var(--ink); cursor:pointer; min-height:40px; }
+  button.p { background:var(--green); border:none; color:#0b3d22; } button.a { background:var(--amber); border:none; } button.r { background:#fde8e8; border-color:#f3b4b4; color:#8a1f1f; }
+  button:disabled { opacity:.5; cursor:wait; }
+  .row { display:flex; gap:8px; margin-bottom:8px; } .row > * { flex:1; }
+  .chat { background:#E5DDD5; border-radius:12px; padding:10px; height:380px; overflow:auto; display:flex; flex-direction:column; gap:6px; }
+  .b { max-width:85%; padding:8px 11px; border-radius:12px; font-size:13.5px; background:#fff; align-self:flex-start; border-bottom-left-radius:3px; white-space:pre-wrap; }
+  .b.out { background:#DCF8C6; align-self:flex-end; border-bottom-right-radius:3px; border-bottom-left-radius:12px; }
+  .b .why { display:block; font-size:10.5px; color:var(--muted); margin-top:3px; }
+  .quick button { font-weight:500; font-size:12.5px; text-align:left; width:100%; margin-bottom:6px; min-height:34px; }
+  .card { border:1px solid rgba(19,43,45,.1); border-radius:14px; padding:12px; margin-bottom:10px; background:#fff; }
+  .card.await { border-color:var(--amber); background:#FFFBF3; }
+  .card .hd { display:flex; justify-content:space-between; align-items:baseline; } .card .hd b { font-size:15px; } .card .hd .rs { font-weight:800; }
+  .chip { display:inline-block; font-size:11px; font-weight:600; padding:3px 8px; border-radius:999px; background:#EEF3F1; margin:4px 4px 0 0; }
+  .chip.g { background:#DFF5E3; color:#1b6b34; } .chip.y { background:#FFF1D6; color:#8a5a00; } .chip.r { background:#fde8e8; color:#8a1f1f; } .chip.bl { background:#E3ECF8; color:#1f4f8a; }
+  .cart { font-size:13px; color:#2b3f41; margin:6px 0; }
+  .acts { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:8px; }
+  .menu-item { display:grid; grid-template-columns:1fr 70px 70px auto; gap:6px; align-items:center; padding:8px 0; border-bottom:1px solid #F3F6F5; font-size:13px; }
+  .menu-item.off { opacity:.55; }
+  .muted { color:var(--muted); font-size:12px; }
+  .msg { background:#DFF5E3; border:1px solid #bfe6c7; color:#1b6b34; border-radius:10px; padding:8px 10px; font-size:13px; margin-bottom:8px; display:none; }
+  .empty { color:var(--muted); font-size:13px; text-align:center; padding:20px 0; }
+  @media (max-width: 980px) { main { grid-template-columns:1fr; } .kpis { grid-template-columns:1fr 1fr; } .chat { height:300px; } }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand"><div class="logo">A</div><div><div class="t" id="shop">Amna's Kitchen</div><div class="s">KaamCrew · Customer Agent for home chefs</div></div></div>
+  <div><span class="pill" id="pill-llm"><i></i>Assistant …</span><span class="pill warn" id="pill-wait"><i></i>0 awaiting you</span>
+    <button onclick="resetDemo()" style="margin-left:8px;min-height:32px;padding:6px 10px;font-size:12px">Reset demo</button></div>
+</div>
+<div class="kpis">
+  <div class="kpi" style="--c:#1f4f8a"><div class="n" id="k-chats">0</div><div class="l">Chats today</div></div>
+  <div class="kpi" style="--c:#F0A634"><div class="n" id="k-orders">0</div><div class="l">Orders</div></div>
+  <div class="kpi" style="--c:#2b8a3e"><div class="n" id="k-taps">0</div><div class="l">Your taps</div></div>
+  <div class="kpi" style="--c:#5b3fa0"><div class="n" id="k-rev">Rs 0</div><div class="l">Revenue confirmed</div></div>
+</div>
+<main>
+  <section class="panel">
+    <h2>Live chat · type as the customer</h2>
+    <div class="row"><input id="phone" value="0300-1112222" placeholder="Phone"><input id="cname" value="Sana" placeholder="Name (optional)"></div>
+    <div class="chat" id="chat"><div class="empty">No messages yet. Try a sample line below.</div></div>
+    <div class="row" style="margin-top:8px"><input id="text" placeholder="Message… (Enter to send)" style="flex:4" onkeydown="if(event.key==='Enter')sendChat()"><button class="p" id="sendbtn" onclick="sendChat()" style="flex:1">Send</button></div>
+    <div class="quick">
+      <button onclick="quick('biryani kitne ki hai? 2 plate chahiye, 900 mein do do')">1. biryani kitne ki hai? 2 plate chahiye, 900 mein do do</button>
+      <button onclick="quick('theek hai, Gulshan block 6, 8 baje')">2. theek hai, Gulshan block 6, 8 baje</button>
+      <button onclick="quick('Ahmed')">3. Ahmed</button>
+      <button onclick="quick('haleem hai aaj? 3 portion 1000 mein')">4. haleem hai aaj? 3 portion 1000 mein</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Orders · you decide</h2>
+    <div class="msg" id="msg"></div>
+    <div id="orders"><div class="empty">Nothing yet. Start a chat.</div></div>
+    <h2 style="margin-top:14px">Open chats</h2>
+    <div id="convs"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Menu · prices you control</h2>
+    <div class="menu-item muted" style="border:0;padding-bottom:0"><span>Item</span><span>Price</span><span>Floor</span><span></span></div>
+    <div id="menu"></div>
+    <p class="muted" style="margin-top:12px">Changes apply to the very next reply. Floor price is never crossed by the assistant.</p>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const STATE = {new:"new", browsing:"browsing menu", asking:"asking", building_cart:"building order", negotiating:"negotiating price",
+  collecting_details:"getting delivery details", ready_for_chef:"sent to you", awaiting_chef:"waiting for you", confirmed:"confirmed",
+  rejected:"declined", closed:"done", blocked:"blocked", countered:"countered", delivered:"delivered"};
+let S = null, currentConv = null, busy = false;
+
+async function api(path, body) {
+  const r = await fetch(path, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)} : {});
+  if (!r.ok) { const t = await r.text(); throw new Error(t); }
+  return r.json();
+}
+function flash(t) { const m = $("msg"); m.textContent = t; m.style.display = "block"; setTimeout(() => m.style.display = "none", 6000); }
+
+async function refresh() {
+  try { S = await api("/api/state"); } catch (e) { return; }
+  $("shop").textContent = S.shop;
+  const p = $("pill-llm"); p.className = "pill " + (S.llm ? "on" : ""); p.innerHTML = "<i></i>" + (S.llm ? "Assistant online" : "Assistant offline (rules only)");
+  const waiting = S.orders.filter(o => o.status === "awaiting_chef").length;
+  $("pill-wait").innerHTML = "<i></i>" + waiting + " awaiting you";
+  $("k-chats").textContent = S.counts.conversations || 0; $("k-orders").textContent = S.counts.orders || 0;
+  $("k-taps").textContent = S.counts.chef_actions || 0; $("k-rev").textContent = "Rs " + ((S.report && S.report.revenue) || 0);
+  renderOrders(); renderConvs(); renderMenu(); loadChat();
+}
+
+function renderOrders() {
+  const box = $("orders"); const order = ["awaiting_chef", "countered", "confirmed", "delivered", "rejected"];
+  const os = [...S.orders].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || b.id - a.id);
+  if (!os.length) { box.innerHTML = '<div class="empty">Nothing yet. Start a chat.</div>'; return; }
+  box.innerHTML = os.map(o => {
+    const items = o.items.map(i => `${i.name || i.item_id} × ${i.qty}`).join(", ");
+    const margin = o.total - (o.floor_total || 0);
+    const chips = `<span class="chip ${o.status === "awaiting_chef" ? "y" : o.status === "confirmed" || o.status === "delivered" ? "g" : o.status === "rejected" ? "r" : "bl"}">${STATE[o.status] || o.status}</span>` +
+      (margin > 0 ? `<span class="chip g">+Rs ${margin} over floor</span>` : `<span class="chip y">at floor</span>`);
+    let acts = "";
+    if (o.status === "awaiting_chef") acts = `<div class="acts">
+        <button class="p" onclick="decide(${o.id},'confirm')">Confirm · <input id="eta${o.id}" value="40" style="width:44px;padding:2px 4px;display:inline"> min</button>
+        <button class="a" onclick="decide(${o.id},'counter')">Counter</button>
+        <button class="r" onclick="decide(${o.id},'reject')">Reject</button></div>`;
+    else if (o.status === "confirmed") acts = `<div class="acts"><button onclick="delivered(${o.id})">✅ Mark delivered</button><span class="muted">ready ${esc((o.ready_at || "").slice(-5))}</span></div>`;
+    return `<div class="card ${o.status === "awaiting_chef" ? "await" : ""}"><div class="hd"><b>${esc(o.name || o.phone)}</b><span class="rs">Rs ${o.total}</span></div>
+      <div class="muted">${esc(o.phone || "")}</div><div class="cart">${esc(items)}</div>${chips}${acts}</div>`;
+  }).join("");
+}
+
+function renderConvs() {
+  const cs = S.conversations.filter(c => !["closed"].includes(c.state));
+  $("convs").innerHTML = cs.length ? cs.map(c => `<div class="card" style="cursor:pointer" onclick="pick('${esc(c.phone)}','${esc(c.name === c.phone ? "" : c.name || "")}')">
+      <div class="hd"><b>${esc(c.name || c.phone)}</b><span class="chip ${c.state === "awaiting_chef" ? "y" : "bl"}">${STATE[c.state] || c.state}</span></div>
+      <div class="muted">${esc((c.last || "").slice(0, 90))}</div></div>`).join("") : '<div class="empty">No open chats.</div>';
+}
+
+function renderMenu() {
+  $("menu").innerHTML = S.menu.map(m => `<div class="menu-item ${m.available_today ? "" : "off"}">
+      <div><b>${esc(m.name)}</b><div class="muted">${m.sold_today}/${m.daily_capacity} sold · ${m.prep_minutes} min</div></div>
+      <input type="number" value="${m.price}" onchange="price('${m.id}', this.value, null)">
+      <input type="number" value="${m.floor_price}" onchange="price('${m.id}', null, this.value)">
+      <button style="min-height:34px;padding:6px 8px;font-size:12px" onclick="avail('${m.id}', ${m.available_today ? "false" : "true"})">${m.available_today ? "Sold out" : "Back on"}</button></div>`).join("");
+}
+
+function convFor(phone) { return S && S.conversations.find(c => c.phone === phone); }
+async function loadChat() {
+  const c = convFor($("phone").value.trim()); const box = $("chat");
+  if (!c) { box.innerHTML = '<div class="empty">New customer. Say salam!</div>'; return; }
+  const msgs = await api("/api/messages/" + c.id);
+  box.innerHTML = msgs.map(m => `<div class="b ${m.direction === "out" ? "out" : ""}">${esc(m.text)}${m.direction === "out" && m.state_after ? `<span class="why">${esc(STATE[m.state_after] || m.state_after)}${m.source && m.source.startsWith("fallback") ? " · offline mode" : ""}</span>` : ""}</div>`).join("");
+  box.scrollTop = box.scrollHeight;
+}
+function pick(phone, name) { $("phone").value = phone; $("cname").value = name; loadChat(); }
+function quick(t) { $("text").value = t; sendChat(); }
+async function sendChat() {
+  const text = $("text").value.trim(); if (!text || busy) return;
+  busy = true; $("sendbtn").disabled = true; $("sendbtn").textContent = "…";
+  try { await api("/api/chat", {phone: $("phone").value.trim(), name: $("cname").value.trim() || null, text}); $("text").value = ""; }
+  catch (e) { flash("Error: " + e.message); }
+  busy = false; $("sendbtn").disabled = false; $("sendbtn").textContent = "Send"; refresh();
+}
+async function decide(id, decision) {
+  let eta = null, note = "";
+  if (decision === "confirm") eta = parseInt($("eta" + id).value || "40", 10);
+  else { note = prompt(decision === "counter" ? "New price or time (relayed politely):" : "Reason (relayed politely):") || ""; if (note === null) return; }
+  try { const r = await api("/api/decide", {order_id: id, decision, eta_minutes: eta, note}); flash("Customer gets: " + r.customer_message); } catch (e) { flash("Error: " + e.message); }
+  refresh();
+}
+async function delivered(id) { await api("/api/delivered/" + id, {}); refresh(); }
+async function avail(id, on) { await api("/api/menu/available", {item_id: id, available: on}); flash(on ? "Back on the menu" : "Marked sold out; the assistant stops offering it now"); refresh(); }
+async function price(id, p, f) {
+  const m = S.menu.find(x => x.id === id); const price = p !== null ? parseInt(p, 10) : m.price; const floor = f !== null ? parseInt(f, 10) : m.floor_price;
+  try { await api("/api/menu/price", {item_id: id, price, floor_price: floor}); flash(`${m.name}: Rs ${price}, floor Rs ${floor}`); } catch (e) { flash("Not saved: floor must be ≤ price"); }
+  refresh();
+}
+async function resetDemo() { if (!confirm("Clear all chats and orders?")) return; await api("/api/reset", {}); refresh(); }
+$("phone").addEventListener("change", loadChat);
+refresh(); setInterval(refresh, 4000);
+</script>
+</body>
+</html>
