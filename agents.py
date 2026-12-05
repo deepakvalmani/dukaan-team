@@ -15,6 +15,7 @@ import json
 import math
 import os
 import re
+import time
 from pathlib import Path
 from typing import Any
 
@@ -22,7 +23,22 @@ from store import Store
 
 HERE = Path(__file__).resolve().parent
 PROMPTS_DIR = HERE / "prompts"
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
+
+
+def _load_dotenv(path: Path = HERE / ".env") -> None:
+    """Minimal .env loader (KEY=VALUE lines); never overrides a real env var."""
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+_load_dotenv()
 
 CLASSIFICATIONS = {"order", "price", "stock", "delivery_time", "payment", "complaint",
                    "bargain", "question", "chit_chat", "scam", "harassment"}
@@ -78,7 +94,7 @@ def llm_json(system: str, user: str, model: str | None = None) -> dict:
         raise RuntimeError("GEMINI_API_KEY not set")
     model = model or os.environ.get("GEMINI_MODEL", DEFAULT_MODEL)
     last_exc: Exception | None = None
-    for _ in range(2):
+    for attempt in range(3):
         try:
             resp = _get_client().models.generate_content(
                 model=model,
@@ -90,9 +106,20 @@ def llm_json(system: str, user: str, model: str | None = None) -> dict:
             if not isinstance(data, dict):
                 raise ValueError("LLM returned non-object JSON")
             return data
-        except Exception as exc:  # noqa: BLE001 - we retry once, then surface
+        except Exception as exc:  # noqa: BLE001 - retry with backoff, then surface
             last_exc = exc
-    raise RuntimeError(f"LLM failed twice: {last_exc}")
+            msg = str(exc)
+            # Rate limit: wait the window out; anything else: short pause.
+            time.sleep(12.0 if ("429" in msg or "RESOURCE_EXHAUSTED" in msg) else 1.5 * (attempt + 1))
+    raise RuntimeError(f"LLM failed after 3 attempts: {str(last_exc)[:200]}")
+
+
+def _short_err(exc: Exception) -> str:
+    msg = str(exc).replace("\n", " ")
+    for key in ("RESOURCE_EXHAUSTED", "NOT_FOUND", "PERMISSION_DENIED", "INVALID_ARGUMENT"):
+        if key in msg:
+            return key
+    return f"{type(exc).__name__}: {msg[:80]}"
 
 
 def _load_prompt(name: str, default: str) -> str:
@@ -216,8 +243,8 @@ def _analyze(event: dict, customer: dict, store: Store, settings: dict, had_repl
             system = _load_prompt("chat_analyzer.md", DEFAULT_ANALYZER_PROMPT)
             payload = _build_payload(event, customer, store, settings, had_reply)
             return _validate_analysis(llm_json(system, json.dumps(payload, ensure_ascii=False))), "gemini"
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as exc:  # noqa: BLE001
+            return _heuristic_analyze(event, store, settings), f"fallback ({_short_err(exc)})"
     return _heuristic_analyze(event, store, settings), "fallback"
 
 
@@ -648,9 +675,10 @@ def run_brief(store: Store, day: int, books: dict) -> str:
             system = _load_prompt("daily_brief.md", DEFAULT_BRIEF_PROMPT)
             out = llm_json(system, json.dumps(sections, ensure_ascii=False))
             text = str(out.get("text") or "").strip()
-            source = "gemini" if text else "fallback"
-        except Exception:  # noqa: BLE001
+            source = "gemini" if text else "fallback (empty text)"
+        except Exception as exc:  # noqa: BLE001
             text = ""
+            source = f"fallback ({_short_err(exc)})"
     if not text:
         text = _heuristic_brief(sections)
     store.save_brief(day, text, sections)
