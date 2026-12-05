@@ -52,7 +52,9 @@ def create_app(mstore: MongoStore | None = None) -> FastAPI:
 
     import routes_pages
     import routes_public
+    import routes_setup
     app.include_router(routes_public.router)
+    app.include_router(routes_setup.router)
     app.include_router(routes_pages.router)
     return app
 
