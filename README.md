@@ -23,16 +23,20 @@ Leads finds who to follow up · Daily Brief reports each evening in Roman Urdu.
 | Build your agent | `docs/briefs/00-shared-contract.md`, then your brief in `docs/briefs/` |
 | See the build order | `docs/superpowers/plans/2026-12-05-dukaan-team-build.md` |
 
-## Run (after the foundation lands)
+## Run the MVP
 
 ```powershell
-python -m venv .venv; .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-$env:GEMINI_API_KEY = "..."
-pytest -q
-python -m dukaan_team.run_demo --days 2
+$env:GEMINI_API_KEY = "..."      # optional: without it the agents run on a heuristic fallback
 streamlit run app.py
 ```
+
+In the sidebar: **Fast-forward: do all for today**, then **Next day**, three times.
+Files: `store.py` (SQLite + audit), `agents.py` (Chat Analyzer, Books, Daily
+Brief), `app.py` (Streamlit), `demo/day_1..3.json`, `prompts/`.
+
+The team briefs in `docs/briefs/` describe the full six-agent version to grow
+this into after the event.
 
 ## Team workflow
 
