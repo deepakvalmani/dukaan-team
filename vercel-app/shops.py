@@ -5,7 +5,8 @@ import json
 import re
 import secrets
 import unicodedata
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
+from datetime import timezone as _utc_tz
 from pathlib import Path
 from typing import Any
 
@@ -85,7 +86,7 @@ def create_shop(mstore: MongoStore, owner_user_id: str, name: str, city: str = "
         "name": name, "slug": unique_slug(mstore, slugify(name)), "city": city, "whatsapp_number": whatsapp_number,
         "timezone": timezone or "Asia/Karachi", "owner_user_id": str(owner_user_id),
         "rules": default_rules(name, language), "setup_done": False, "setup_step": "menu",
-        "webhook_secret": new_webhook_secret(), "demo": False, "created_at": datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0),
+        "webhook_secret": new_webhook_secret(), "demo": False, "created_at": datetime.now(_utc_tz.utc).replace(tzinfo=None, microsecond=0),
     }
     res = mstore.db.shops.insert_one(doc)
     doc["_id"] = res.inserted_id
