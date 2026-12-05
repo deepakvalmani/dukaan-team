@@ -15,7 +15,7 @@ with the LLM disabled (heuristic fallback), so every expectation below must
 hold without a model.
 
 ## seed_confirmed.json
-Sara orders Daal Chawal x3 for Johar delivery at 1 baje over four messages
+Sara orders Daal Chawal x3 for Johar delivery at 8 baje over four messages
 and gives her name. Expected: all guards pass (Johar is a served area,
 qty 3 is well under capacity 30, 1 pm is inside kitchen hours), the cart
 holds `daal_chawal` qty 3 at unit price 300 and an order is created with

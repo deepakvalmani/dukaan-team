@@ -568,8 +568,8 @@ def chef_decide(store: Store, order_id: int, decision: str, eta_minutes: int | N
     if decision == "confirm":
         eta = int(eta_minutes or 45)
         ready = now + timedelta(minutes=eta)
-        store.update_order(order_id, status="confirmed", eta_minutes=eta, ready_at=ready.isoformat(),
-                           decided_at=now.isoformat(), decision_note=note)
+        store.update_order(order_id, status="confirmed", eta_minutes=eta, ready_at=ready.strftime("%Y-%m-%d %H:%M"),
+                           decided_at=now.isoformat(timespec="seconds"), decision_note=note)
         store.update_conversation(conv["id"], state="confirmed", chef_note=note)
         msg = (f"Order confirmed ✅ {items}, total Rs {order['total']}. {eta} min mein ready, "
                f"{_fmt_time(ready)} tak pohanch jayega. {note} {sig}").replace("  ", " ").strip()

@@ -94,7 +94,8 @@ def llm_json(system: str, user: str, model: str | None = None) -> dict:
         raise RuntimeError("GEMINI_API_KEY not set")
     model = model or os.environ.get("GEMINI_MODEL", DEFAULT_MODEL)
     last_exc: Exception | None = None
-    for attempt in range(3):
+    attempts = int(os.environ.get("LLM_ATTEMPTS", "2"))
+    for attempt in range(attempts):
         try:
             resp = _get_client().models.generate_content(
                 model=model,
@@ -109,9 +110,11 @@ def llm_json(system: str, user: str, model: str | None = None) -> dict:
         except Exception as exc:  # noqa: BLE001 - retry with backoff, then surface
             last_exc = exc
             msg = str(exc)
-            # Rate limit: wait the window out; anything else: short pause.
-            time.sleep(12.0 if ("429" in msg or "RESOURCE_EXHAUSTED" in msg) else 1.5 * (attempt + 1))
-    raise RuntimeError(f"LLM failed after 3 attempts: {str(last_exc)[:200]}")
+            if attempt == attempts - 1:
+                break
+            # Rate limit: short wait then one retry; a live chat cannot stall for 30 s.
+            time.sleep(6.0 if ("429" in msg or "RESOURCE_EXHAUSTED" in msg) else 1.5)
+    raise RuntimeError(f"LLM failed after {attempts} attempts: {str(last_exc)[:200]}")
 
 
 def _short_err(exc: Exception) -> str:
