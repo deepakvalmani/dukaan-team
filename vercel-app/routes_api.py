@@ -87,6 +87,11 @@ def state(request: Request):
             "user": {"name": user.get("name"), "email": user.get("email"), "picture": user.get("picture")}}
 
 
+@router.get("/customers")
+def customers(request: Request):
+    return ctx(request).customers()
+
+
 @router.get("/messages/{conv_id}")
 def messages(request: Request, conv_id: str):
     st = ctx(request)

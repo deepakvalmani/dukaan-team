@@ -26,5 +26,26 @@ def pretty_state(state: str | None) -> str:
     return STATE_LABELS.get(state or "", str(state or "").replace("_", " "))
 
 
+_REPHRASE = [("payload", "chat"), ("bundle_first", "bundle-first"), ("hand off to chef", "sent to you"),
+             ("handoff to chef", "sent to you"), ("the chef", "you"), ("chef", "you"), ("sweetener", "extra"),
+             ("cart state", "order"), ("cart", "order"), ("_", " ")]
+
+
+def humanise(row: dict) -> dict:
+    """One audit row as the chef reads it: who, what, why (same rules as the dashboard script)."""
+    reason = str(row.get("reason") or "")
+    if row.get("action") == "reply" and "->" in reason:
+        parts = reason.split(";")
+        tail = ";".join(parts[2:]).strip().split(" | guards:")[0]
+        reason = tail or pretty_state(parts[0].split("->")[-1].strip())
+    for a, b in _REPHRASE:
+        reason = reason.replace(a, b)
+    agent = str(row.get("agent") or "")
+    ts = str(row.get("ts") or "").replace("T", " ")
+    return {"id": row.get("id"), "agent": agent, "who": AGENT_LABELS.get(agent, agent.replace("_", " ")),
+            "what": ACTIONS.get(row.get("action") or "", str(row.get("action") or "").replace("_", " ")),
+            "why": reason, "time": ts[11:16] if len(ts) >= 16 and ts[4:5] == "-" else ts}
+
+
 UI = {"states": STATE_LABELS, "chips": CHIP_COLORS, "agents": AGENT_LABELS, "actions": ACTIONS,
       "demo_lines": DEMO_LINES, "negotiating": NEGOTIATING_STATES}

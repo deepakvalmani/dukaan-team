@@ -250,7 +250,10 @@ function renderActivity() {
 
 /* ---------- boot ---------- */
 (async () => {
+  const ph = new URLSearchParams(location.search).get("phone");
+  if (ph && $("phone")) { $("phone").value = ph; $("cname").value = ""; }
   await refresh();
+  if (ph && $("pick")) { $("pick").value = ph; pickChange(); }
   const q = new URLSearchParams(location.search).get("conv");
   if (q && $("board") && S) { const c = S.conversations.find(x => x.id === q); if (c) { const o = S.orders.find(x => x.conversation_id === q && x.status === "awaiting_chef"); select(o ? "order" : "conv", o ? o.id : c.id); } }
   setInterval(() => { if (!busy && !document.hidden) refresh(); }, 5000);

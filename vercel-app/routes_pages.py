@@ -8,7 +8,7 @@ import auth
 import config
 from agents import llm_available
 from mongo_store import ShopStore
-from strings_ui import UI
+from strings_ui import UI, humanise
 
 router = APIRouter()
 
@@ -43,6 +43,7 @@ def render(request: Request, template: str, nav: str, **extra):
     if not shop.get("setup_done") and not template.startswith("setup"):
         return RedirectResponse("/setup", status_code=303)
     st = auth.bind(request, shop)
+    extra = {k: (v(st) if callable(v) else v) for k, v in extra.items()}  # lazy values get the bound store
     return request.app.state.templates.TemplateResponse(request, template, page_context(request, st, nav, **extra))
 
 
@@ -59,3 +60,15 @@ def chat_page(request: Request):
 @router.get("/app/menu")
 def menu_page(request: Request):
     return render(request, "app/menu.html", "menu")
+
+
+@router.get("/app/customers")
+def customers_page(request: Request):
+    return render(request, "app/customers.html", "customers",
+                  customers=lambda st: st.customers())
+
+
+@router.get("/app/activity")
+def activity_page(request: Request):
+    return render(request, "app/activity.html", "activity",
+                  log=lambda st: [humanise(a) for a in st.audit_rows(80) if a.get("action") != "paused"])
