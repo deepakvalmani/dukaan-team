@@ -18,6 +18,10 @@ from bson import ObjectId
 from pymongo import ASCENDING, DESCENDING, MongoClient, ReturnDocument
 
 
+ACTIVE_STATES = ("new", "browsing", "asking", "building_cart", "negotiating", "collecting_details",
+                 "ready_for_chef", "awaiting_chef")
+
+
 def _now_iso() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
@@ -160,6 +164,208 @@ class ShopStore:
         rules = self.all_rules()
         rules[key] = value
         self._set_shop(rules=rules)
+
+    # ---------- customers ----------
+    def upsert_customer(self, phone: str, name: str | None) -> dict:
+        key = {"shop_id": self.shop_id, "phone": phone}
+        ts = _now_iso()
+        update: dict = {"$set": {"last_seen_at": ts},
+                        "$setOnInsert": {"shop_id": self.shop_id, "phone": phone, "first_seen_at": ts,
+                                         "orders_count": 0, "notes": ""}}
+        if name:
+            update["$set"]["name"] = name
+        else:
+            update["$setOnInsert"]["name"] = phone
+        return self.db.customers.find_one_and_update(key, update, upsert=True, return_document=ReturnDocument.AFTER)
+
+    def _customer(self, customer_id: Any) -> dict:
+        return self.db.customers.find_one({"_id": _oid(customer_id)}) or {}
+
+    def set_customer_name(self, customer_id: Any, name: str) -> None:
+        self.db.customers.update_one({"_id": _oid(customer_id)}, {"$set": {"name": name}})
+
+    def customer_history(self, phone: str) -> dict:
+        cust = self.db.customers.find_one({"shop_id": self.shop_id, "phone": phone}, {"_id": 1})
+        if not cust:
+            return {"orders": 0, "last": None}
+        rows = self.db.chef_orders.find({"shop_id": self.shop_id, "customer_id": str(cust["_id"]),
+                                         "status": {"$in": ["confirmed", "delivered"]}}).sort("seq", DESCENDING).limit(5)
+        past = [{"items": r.get("items", []), "total": r.get("total"), "at": r.get("created_at")} for r in rows]
+        return {"orders": len(past), "last": past[0] if past else None}
+
+    def customers(self) -> list[dict]:
+        out = []
+        for c in self.db.customers.find({"shop_id": self.shop_id}):
+            done = list(self.db.chef_orders.find({"shop_id": self.shop_id, "customer_id": str(c["_id"]),
+                                                  "status": {"$in": ["confirmed", "delivered"]}}))
+            c["id"] = str(c.pop("_id"))
+            c.pop("shop_id", None)
+            c["total_spent"] = sum(int(o.get("total") or 0) for o in done)
+            c["last_order_at"] = max((o.get("created_at") or "" for o in done), default=None)
+            out.append(c)
+        out.sort(key=lambda c: (-int(c.get("orders_count") or 0), str(c.get("name") or "")))
+        return out
+
+    # ---------- conversations ----------
+    def _conv_row(self, r: dict) -> dict:
+        r = dict(r)
+        r["id"] = str(r.pop("_id"))
+        r.pop("shop_id", None)
+        c = self._customer(r.get("customer_id"))
+        r["phone"] = c.get("phone")
+        r["name"] = c.get("name")
+        return r
+
+    def get_or_create_conversation(self, phone: str, name: str | None = None, channel: str = "sim") -> dict:
+        cust = self.upsert_customer(phone, name)
+        cid = str(cust["_id"])
+        row = self.db.conversations.find_one({"shop_id": self.shop_id, "customer_id": cid,
+                                              "state": {"$in": list(ACTIVE_STATES)}}, sort=[("seq", DESCENDING)])
+        if row:
+            return self._conv_row(row)
+        ts = _now_iso()
+        doc = {"shop_id": self.shop_id, "seq": self.root.next_seq(self.shop_id, "conv_seq"),
+               "customer_id": cid, "channel": channel, "state": "new", "cart": [], "agreed_total": 0,
+               "floor_total": 0, "delivery": {}, "requested_time": None, "rounds": 0, "last_offer": None,
+               "agent_paused": 0, "chef_note": "", "created_at": ts, "updated_at": ts}
+        res = self.db.conversations.insert_one(doc)
+        return self.conversation(res.inserted_id)
+
+    def conversation(self, conversation_id: Any) -> dict | None:
+        r = self.db.conversations.find_one({"_id": _oid(conversation_id), "shop_id": self.shop_id})
+        return self._conv_row(r) if r else None
+
+    def conversations(self, state: str | list | tuple | None = None) -> list[dict]:
+        q: dict = {"shop_id": self.shop_id}
+        if state is not None:
+            q["state"] = {"$in": [state] if isinstance(state, str) else list(state)}
+        return [self._conv_row(r) for r in self.db.conversations.find(q).sort("updated_at", DESCENDING)]
+
+    def update_conversation(self, conversation_id: Any, **fields: Any) -> None:
+        fields["updated_at"] = _now_iso()
+        self.db.conversations.update_one({"_id": _oid(conversation_id), "shop_id": self.shop_id}, {"$set": fields})
+
+    def set_paused(self, conversation_id: Any, paused: bool) -> None:
+        self.update_conversation(conversation_id, agent_paused=1 if paused else 0)
+        self.audit("chef", "take_over" if paused else "hand_back", "conversation", str(conversation_id),
+                   "chef is replying personally" if paused else "agent resumes")
+
+    # ---------- messages ----------
+    def add_message(self, conversation_id: Any, direction: str, text: str, state_after: str | None = None,
+                    reason: str | None = None, source: str | None = None) -> str:
+        res = self.db.messages.insert_one({
+            "shop_id": self.shop_id, "conversation_id": str(conversation_id),
+            "seq": self.root.next_seq(self.shop_id, "msg_seq"), "ts": _now_iso(), "direction": direction,
+            "text": text, "state_after": state_after, "reason": reason, "source": source})
+        return str(res.inserted_id)
+
+    def messages(self, conversation_id: Any, limit: int = 10) -> list[dict]:
+        rows = list(self.db.messages.find({"conversation_id": str(conversation_id)})
+                    .sort("seq", DESCENDING).limit(int(limit)))
+        for r in rows:
+            r["id"] = str(r.pop("_id"))
+            r.pop("shop_id", None)
+        return list(reversed(rows))
+
+    # ---------- chef orders ----------
+    def create_order(self, conversation_id: Any, customer_id: Any, items: list[dict], total: int,
+                     floor_total: int = 0) -> str:
+        res = self.db.chef_orders.insert_one({
+            "shop_id": self.shop_id, "seq": self.root.next_seq(self.shop_id, "order_seq"),
+            "conversation_id": str(conversation_id), "customer_id": str(customer_id), "items": list(items),
+            "total": int(total), "floor_total": int(floor_total), "status": "awaiting_chef",
+            "eta_minutes": None, "ready_at": None, "created_at": _now_iso(), "decided_at": None,
+            "decision_note": ""})
+        self.db.customers.update_one({"_id": _oid(customer_id)}, {"$inc": {"orders_count": 1}})
+        return str(res.inserted_id)
+
+    def _order_row(self, r: dict) -> dict:
+        r = dict(r)
+        r["id"] = str(r.pop("_id"))
+        r.pop("shop_id", None)
+        c = self._customer(r.get("customer_id"))
+        r["phone"] = c.get("phone")
+        r["name"] = c.get("name")
+        return r
+
+    def orders(self, status: str | None = None) -> list[dict]:
+        q: dict = {"shop_id": self.shop_id}
+        if status:
+            q["status"] = status
+        return [self._order_row(r) for r in self.db.chef_orders.find(q).sort("seq", DESCENDING)]
+
+    def order(self, order_id: Any) -> dict | None:
+        r = self.db.chef_orders.find_one({"_id": _oid(order_id), "shop_id": self.shop_id})
+        return self._order_row(r) if r else None
+
+    def update_order(self, order_id: Any, **fields: Any) -> None:
+        if not fields:
+            return
+        self.db.chef_orders.update_one({"_id": _oid(order_id), "shop_id": self.shop_id}, {"$set": fields})
+
+    def mark_delivered(self, order_id: Any) -> None:
+        self.update_order(order_id, status="delivered", decided_at=_now_iso())
+        o = self.order(order_id)
+        if o:
+            self.update_conversation(o["conversation_id"], state="closed")
+        self.audit("chef", "delivered", "order", str(order_id), "handed to customer")
+
+    # ---------- flags ----------
+    def add_flag(self, conversation_id: Any, kind: str, evidence: Any) -> str:
+        res = self.db.conv_flags.insert_one({
+            "shop_id": self.shop_id, "conversation_id": str(conversation_id), "kind": kind,
+            "evidence": evidence, "status": "open", "created_at": _now_iso()})
+        return str(res.inserted_id)
+
+    def flags(self, status: str | None = "open") -> list[dict]:
+        q: dict = {"shop_id": self.shop_id}
+        if status:
+            q["status"] = status
+        rows = list(self.db.conv_flags.find(q).sort("created_at", DESCENDING))
+        for r in rows:
+            r["id"] = str(r.pop("_id"))
+            r.pop("shop_id", None)
+        return rows
+
+    # ---------- reports ----------
+    def today_counts(self) -> dict:
+        return {
+            "conversations": self.db.conversations.count_documents({"shop_id": self.shop_id}),
+            "orders": self.db.chef_orders.count_documents({"shop_id": self.shop_id}),
+            "chef_actions": self.db.audit.count_documents({"shop_id": self.shop_id, "agent": "chef"}),
+            "auto_replies": self.db.messages.count_documents({"shop_id": self.shop_id, "direction": "out",
+                                                              "source": {"$ne": "chef"}}),
+        }
+
+    def day_report(self) -> dict:
+        orders = self.orders()
+        done = [o for o in orders if o["status"] in ("confirmed", "delivered")]
+        revenue = sum(int(o["total"]) for o in done)
+        floor = sum(int(o.get("floor_total") or 0) for o in done)
+        items: dict[str, int] = {}
+        for o in done:
+            for line in o.get("items", []):
+                k = line.get("name") or line.get("item_id")
+                items[k] = items.get(k, 0) + int(line.get("qty", 1))
+        top = sorted(items.items(), key=lambda kv: -kv[1])[:5]
+        convs = self.conversations()
+        counts = self.today_counts()
+        lowballs = self.db.audit.count_documents({"shop_id": self.shop_id, "agent": "guard",
+                                                  "reason": {"$regex": "floor"}})
+        return {
+            "chats": len(convs), "orders": len(orders), "confirmed": len(done),
+            "awaiting": sum(1 for o in orders if o["status"] == "awaiting_chef"),
+            "rejected": sum(1 for o in orders if o["status"] == "rejected"),
+            "delivered": sum(1 for o in orders if o["status"] == "delivered"),
+            "blocked": sum(1 for c in convs if c["state"] == "blocked"),
+            "revenue": revenue, "above_floor": revenue - floor, "lowballs_held": lowballs,
+            "chef_taps": counts["chef_actions"], "auto_replies": counts["auto_replies"], "top_items": top,
+        }
+
+    def clear_chats(self) -> None:
+        q = {"shop_id": self.shop_id}
+        for name in ("conversations", "messages", "chef_orders", "conv_flags", "audit", "customers"):
+            self.db[name].delete_many(q)
 
     # ---------- audit ----------
     def audit(self, agent: str, action: str, target_type: str, target_id: Any, reason: str) -> None:
