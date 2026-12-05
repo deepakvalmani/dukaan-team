@@ -22,7 +22,7 @@ def test_menu_rules_orders_isolated(mstore):
     a, b = two_shops(mstore)
     a.set_rule("negotiation.max_rounds", 1)
     a.set_available("biryani_chicken", False)
-    assert b.rule("negotiation.max_rounds") == 3 and  # B keeps the demo value, A's 1 did not leak
+    assert b.rule("negotiation.max_rounds") == 3  # B keeps the demo value, A's 1 did not leak
     assert b.menu_item("biryani_chicken")["available_today"]
     c = a.get_or_create_conversation("1", "x")
     oid = a.create_order(c["id"], c["customer_id"], [], 0)
