@@ -112,24 +112,37 @@ class FakeStore:
             if c["phone"] == phone and c["state"] not in ("closed",):
                 if name and not c.get("name"):
                     c["name"] = name
-                return dict(c)
+                return self._conv_row(c)
         cid = self._next("conv")
         c = {"id": cid, "phone": phone, "name": name, "channel": channel, "state": "new",
              "customer_id": cid, "cart_json": [], "delivery_json": None, "rounds": 0,
              "last_text": "", "created_at": _now(), "updated_at": _now()}
         self._convs[cid] = c
-        return dict(c)
+        return self._conv_row(c)
+
+    def _conv_row(self, c: dict) -> dict:
+        r = dict(c)
+        r["cart"] = r.get("cart_json") or []
+        r["delivery"] = r.get("delivery_json") or {}
+        return r
 
     def conversation(self, conversation_id: int) -> dict:
-        return dict(self._convs[conversation_id])
+        return self._conv_row(self._convs[conversation_id])
 
     def conversations(self, state: str | None = None) -> list[dict]:
-        rows = [dict(c) for c in self._convs.values() if state is None or c["state"] == state]
+        if isinstance(state, (list, tuple)):
+            rows = [self._conv_row(c) for c in self._convs.values() if c["state"] in state]
+        else:
+            rows = [self._conv_row(c) for c in self._convs.values() if state is None or c["state"] == state]
         rows.sort(key=lambda c: c["updated_at"], reverse=True)
         return rows
 
     def update_conversation(self, conversation_id: int, **fields: Any) -> None:
         c = self._convs[conversation_id]
+        if "cart" in fields:
+            fields["cart_json"] = fields.pop("cart")
+        if "delivery" in fields:
+            fields["delivery_json"] = fields.pop("delivery")
         c.update(fields)
         c["updated_at"] = _now()
 
@@ -138,7 +151,7 @@ class FakeStore:
         mid = self._next("msg")
         self._msgs.append({"id": mid, "conversation_id": conversation_id, "direction": direction,
                            "text": text, "state_after": state_after, "reason": reason, "source": source,
-                           "created_at": _now()})
+                           "ts": _now(), "created_at": _now()})
         c = self._convs.get(conversation_id)
         if c is not None:
             c["last_text"] = text
@@ -146,6 +159,11 @@ class FakeStore:
             if state_after:
                 c["state"] = state_after
         return mid
+
+    def set_customer_name(self, customer_id: int, name: str) -> None:
+        for c in self._convs.values():
+            if c.get("customer_id") == customer_id:
+                c["name"] = name
 
     def messages(self, conversation_id: int, limit: int = 10) -> list[dict]:
         rows = [dict(m) for m in self._msgs if m["conversation_id"] == conversation_id]

@@ -67,7 +67,7 @@ def handle_inbound(store, phone: str, name: str | None, text: str, channel: str 
         addon = (it.get("add_ons") or [{"name": "Raita"}])[0]["name"]
         cart = [{"item_id": it["id"], "name": it["name"], "qty": qty, "unit_price": floor,
                  "add_ons": [{"name": addon, "price": 0}]}]
-        store.update_conversation(cid, cart_json=cart, rounds=1)
+        store.update_conversation(cid, cart=cart, rounds=1)
         guards.append("floor_price")
         reply = (f"{it['name']} Rs {price} per plate hai. {qty} plate ke liye Rs {price*qty} banta hai; "
                  f"Rs {floor*qty} mein de sakti hoon aur {addon} free. Taiyar hone mein "
@@ -78,15 +78,21 @@ def handle_inbound(store, phone: str, name: str | None, text: str, channel: str 
         mode = "delivery" if area else ("pickup" if "pickup" in text.lower() else "delivery")
         t = _time(text)
         delivery = {"mode": mode, "area": area, "address": text.strip(), "fee": fee, "time": t}
-        store.update_conversation(cid, delivery_json=delivery, rounds=2)
+        store.update_conversation(cid, delivery=delivery, rounds=2)
         guards.extend(["capacity", "kitchen_hours"])
         where = f"{area} delivery (Rs {fee})" if area else "pickup"
         reply = f"Theek hai, {where}, {t} baje. Kitchen mein slot hai. Order kis naam se likhun?"
         new_state, reason = "collecting_details", "capacity and hours ok; collecting name"
     else:  # collecting_details -> hand off
-        cust_name = name or conv.get("name") or text.strip().split()[0].title()
-        store.update_conversation(cid, name=cust_name)
-        cart = conv.get("cart_json") or []
+        known = conv.get("name")
+        if known == conv.get("phone") or known == phone:
+            known = None  # the sqlite store defaults a missing name to the phone
+        cust_name = name or known or text.strip().split()[0].title()
+        if hasattr(store, "set_customer_name") and conv.get("customer_id") is not None:
+            store.set_customer_name(conv["customer_id"], cust_name)
+        else:
+            store.update_conversation(cid, name=cust_name)
+        cart = conv.get("cart") or conv.get("cart_json") or []
         if isinstance(cart, str):
             import json
             cart = json.loads(cart or "[]")
@@ -94,7 +100,7 @@ def handle_inbound(store, phone: str, name: str | None, text: str, channel: str 
             it = _item(store)
             cart = [{"item_id": it["id"], "name": it["name"], "qty": 2, "unit_price": int(it["floor_price"]),
                      "add_ons": []}]
-        delivery = conv.get("delivery_json") or {}
+        delivery = conv.get("delivery") or conv.get("delivery_json") or {}
         if isinstance(delivery, str):
             import json
             delivery = json.loads(delivery or "{}")
@@ -126,15 +132,15 @@ def chef_decide(store, order_id: int, decision: str, eta_minutes: int | None = N
     if decision == "confirm":
         eta = int(eta_minutes or 45)
         ready_at = (datetime.now() + timedelta(minutes=eta)).strftime("%H:%M")
-        store.update_order(order_id, status="confirmed", eta_minutes=eta, ready_at=ready_at, note=note)
+        store.update_order(order_id, status="confirmed", eta_minutes=eta, ready_at=ready_at, decision_note=note or "")
         msg = f"Confirmed! Order {ready_at} pe pohanch jayega. {sig}"
         state = "confirmed"
     elif decision == "counter":
-        store.update_order(order_id, status="countered", note=note)
+        store.update_order(order_id, status="countered", decision_note=note or "")
         msg = f"Chef ne kaha: {note or 'thora adjust karna parega'}. Chalega?"
         state = "negotiating"
     else:
-        store.update_order(order_id, status="rejected", note=note)
+        store.update_order(order_id, status="rejected", decision_note=note or "")
         msg = f"Maazrat, aaj ye order nahi le pa rahe{': ' + note if note else ''}. Kal zaroor try karein. {sig}"
         state = "rejected"
     store.add_message(cid, "out", msg, state_after=state, reason=f"chef {decision}", source="chef")

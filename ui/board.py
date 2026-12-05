@@ -95,6 +95,8 @@ def customer_of(store, row: dict) -> tuple[str, str]:
             phone = phone or conv.get("phone")
         except Exception:
             pass
+    if name and phone and str(name) == str(phone):
+        name = None
     return name or "Customer", phone or ""
 
 
@@ -117,6 +119,11 @@ def render_card(store, kind: str, row: dict, key: str, await_: bool = False) -> 
     cart = cart_of(row)
     delivery = delivery_of(row)
     conv_id = row.get("conversation_id") if kind == "order" else row.get("id")
+    if not delivery and kind == "order" and conv_id is not None:
+        try:
+            delivery = delivery_of(store.conversation(conv_id) or {})
+        except Exception:
+            delivery = {}
     fee = int(delivery.get("fee", 0) or 0)
     if kind == "order":
         total = int(_get(row, "total", default=0) or 0)
