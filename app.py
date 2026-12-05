@@ -115,7 +115,45 @@ with tab_chat:
     render_chat(store, run_agent, DEMO_LINES)
 
 with tab_menu:
-    st.caption("Menu & rules land in a later commit.")
+    st.caption("Menu (read-only at T0)")
+    items = store.menu_items()
+    if items:
+        st.dataframe(
+            [{"Item": i.get("name"), "Price Rs": i.get("price"), "Floor Rs": i.get("floor_price"),
+              "Prep min": i.get("prep_minutes"), "Capacity": i.get("daily_capacity"),
+              "Sold today": i.get("sold_today", 0), "Available": bool(i.get("available_today")),
+              "Add-ons": ", ".join(f"{a.get('name')} +{a.get('price', 0)}" for a in (i.get("add_ons") or []))}
+             for i in items],
+            use_container_width=True, hide_index=True)
+    else:
+        st.markdown('<div class="dk-empty">Menu is empty. Load demo/menu.json via Reset demo.</div>',
+                    unsafe_allow_html=True)
+    st.caption("Rules")
+    rules = store.all_rules()
+    if rules:
+        st.dataframe([{"Rule": k, "Value": str(v)} for k, v in sorted(rules.items())],
+                     use_container_width=True, hide_index=True)
+    else:
+        st.markdown('<div class="dk-empty">No rules set yet.</div>', unsafe_allow_html=True)
 
 with tab_activity:
-    st.caption("Activity lands in a later commit.")
+    counts = store.today_counts()
+    st.markdown(f'<div class="dk-topline">Today: <b>{counts.get("conversations", 0)}</b> chats · '
+                f'<b>{counts.get("orders", 0)}</b> orders · chef touched <b>{counts.get("chef_actions", 0)}</b> '
+                f'buttons · auto replies <b>{counts.get("auto_replies", 0)}</b></div>', unsafe_allow_html=True)
+    acted = st.session_state.get("last_turn", set())
+    cards = [("Customer Agent", "talks, prices, hands off"), ("Guard", "floor price · capacity · hours"),
+             ("Chef", "confirm · counter · reject")]
+    for col, (title, sub) in zip(st.columns(3), cards):
+        col.markdown(f'<div class="dk-agent-card {"active" if title in acted else ""}">'
+                     f'<div class="t">{title}</div><div class="s">{sub}</div></div>', unsafe_allow_html=True)
+    st.write("")
+    rows = store.audit_rows(100)
+    if rows:
+        st.dataframe(
+            [{"Time": str(r.get("ts") or r.get("created_at") or "")[-8:], "Agent": r.get("agent"),
+              "Action": r.get("action"), "Entity": f"{r.get('entity', '')} #{r.get('entity_id', '')}",
+              "Reason": r.get("reason")} for r in rows],
+            use_container_width=True, hide_index=True, height=360)
+    else:
+        st.markdown('<div class="dk-empty">Nothing happened yet. Start a chat.</div>', unsafe_allow_html=True)
