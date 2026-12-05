@@ -171,16 +171,30 @@ def create_demo_shop(mstore: MongoStore, now: datetime) -> tuple[dict, dict]:
     return _shop_out(user_doc), _shop_out(shop_doc)
 
 
+def delete_shop(mstore: MongoStore, shop_id: str, delete_owner: bool = False) -> None:
+    """Remove a shop and every document it owns; the owner keeps their account unless delete_owner."""
+    sid = str(shop_id)
+    shop = mstore.db.shops.find_one({"_id": ObjectId(sid)})
+    if not shop:
+        return
+    mstore.for_shop(sid).clear_chats()
+    mstore.db.menu_items.delete_many({"shop_id": sid})
+    mstore.db.rate_limits.delete_many({"key": {"$regex": f"^{sid}:"}})
+    owner = shop.get("owner_user_id")
+    if owner:
+        if delete_owner:
+            mstore.db.sessions.delete_many({"user_id": owner})
+            mstore.db.users.delete_one({"_id": ObjectId(owner)})
+        else:
+            mstore.db.users.update_one({"_id": ObjectId(owner)}, {"$unset": {"shop_id": ""}})
+    mstore.db.users.update_many({"shop_id": sid}, {"$unset": {"shop_id": ""}})
+    mstore.db.shops.delete_one({"_id": shop["_id"]})
+
+
 def purge_expired_demos(mstore: MongoStore, now: datetime) -> int:
     """Delete demo shops past expires_at with everything they own. Returns the number removed."""
     n = 0
     for shop in list(mstore.db.shops.find({"demo": True, "expires_at": {"$lte": now}})):
-        sid = str(shop["_id"])
-        mstore.for_shop(sid).clear_chats()
-        mstore.db.menu_items.delete_many({"shop_id": sid})
-        mstore.db.sessions.delete_many({"user_id": shop.get("owner_user_id")})
-        if shop.get("owner_user_id"):
-            mstore.db.users.delete_one({"_id": ObjectId(shop["owner_user_id"])})
-        mstore.db.shops.delete_one({"_id": shop["_id"]})
+        delete_shop(mstore, str(shop["_id"]), delete_owner=True)
         n += 1
     return n

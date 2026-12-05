@@ -6,6 +6,7 @@ from fastapi.responses import RedirectResponse
 
 import auth
 import config
+import wizard
 from agents import llm_available
 from mongo_store import ShopStore
 from strings_ui import UI, humanise
@@ -66,6 +67,12 @@ def menu_page(request: Request):
 def customers_page(request: Request):
     return render(request, "app/customers.html", "customers",
                   customers=lambda st: st.customers())
+
+
+@router.get("/app/settings")
+@router.get("/settings")
+def settings_page(request: Request):
+    return render(request, "app/settings.html", "settings", timezones=wizard.TIMEZONES)
 
 
 @router.get("/app/activity")

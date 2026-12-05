@@ -193,6 +193,12 @@ def api_user(request: Request) -> dict:
     return user
 
 
+def require_not_demo(shop: dict) -> None:
+    """Demo shops are shared throwaways: no rename, slug change, profile edit or deletion."""
+    if shop.get("demo"):
+        raise HTTPException(status_code=403, detail="not available in the demo kitchen; sign in with Google to get your own shop")
+
+
 def require_csrf(request: Request, token: Any) -> None:
     if not check_csrf(session_token(request), token):
         raise HTTPException(status_code=403, detail="bad csrf token")

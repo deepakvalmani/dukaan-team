@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="kc-page-h"><h1>Settings</h1><span class="kc-help">Your profile, your shop, your link.</span></div>
+{% if shop.demo %}<div class="info" style="margin-bottom:12px">This is the demo kitchen: a throwaway copy that disappears after 24 hours. Sign in with Google to create your own shop and edit everything here.</div>{% endif %}
+<div class="kc-grid2">
+  <div class="kc-card">
+    <h2>Profile</h2>
+    <p class="sub">From your Google account. Only you can see this.</p>
+    <div class="kc-row" style="gap:14px">
+      {% if user.picture %}<img src="{{ user.picture }}" alt="" referrerpolicy="no-referrer" style="width:56px;height:56px;border-radius:50%;object-fit:cover">{% else %}<div class="dk-av" style="background:#1C4042;width:56px;height:56px;font-size:22px">{{ (user.name or "?")[:1]|upper }}</div>{% endif %}
+      <div><div style="font-weight:800;font-size:16px">{{ user.name }}</div><div class="kc-help">{{ user.email or "demo session, no email" }}</div></div>
+    </div>
+    <label class="kc-label">Display name</label><input class="kc-input" id="p-name" value="{{ user.name }}" {{ 'disabled' if shop.demo else '' }}>
+    <label class="kc-label">Email</label><input class="kc-input" value="{{ user.email }}" disabled>
+    {% if not shop.demo %}<div style="margin-top:12px"><button class="kc-btn primary sm" onclick="saveProfileName()">Save profile</button></div>{% endif %}
+  </div>
+  <div class="kc-card">
+    <h2>Shop details</h2>
+    <p class="sub">What customers see on your chat page and in the assistant's messages.</p>
+    <label class="kc-label">Shop name</label><input class="kc-input" id="s-name" value="{{ shop.name }}" {{ 'disabled' if shop.demo else '' }}>
+    <div class="kc-grid2">
+      <div><label class="kc-label">City</label><input class="kc-input" id="s-city" value="{{ shop.city or '' }}" {{ 'disabled' if shop.demo else '' }}></div>
+      <div><label class="kc-label">WhatsApp number</label><input class="kc-input" id="s-wa" value="{{ shop.whatsapp_number or '' }}" {{ 'disabled' if shop.demo else '' }}></div>
+    </div>
+    <label class="kc-label">Timezone</label>
+    <select class="kc-select" id="s-tz" {{ 'disabled' if shop.demo else '' }}>{% for tz in timezones %}<option value="{{ tz }}" {{ 'selected' if tz == shop.timezone else '' }}>{{ tz }}</option>{% endfor %}{% if shop.timezone not in timezones %}<option value="{{ shop.timezone }}" selected>{{ shop.timezone }}</option>{% endif %}</select>
+    {% if not shop.demo %}<div style="margin-top:12px"><button class="kc-btn primary sm" onclick="saveShop()">Save shop details</button></div>{% endif %}
+  </div>
+  <div class="kc-card">
+    <h2>Your chat link</h2>
+    <p class="sub">Customers open this to chat with your assistant. It also appears on their WhatsApp later.</p>
+    <div class="wz-link" style="background:#F3F6F5;border-radius:12px;padding:12px 14px;font-family:ui-monospace,Consolas,monospace;font-size:13px;word-break:break-all">{{ public_link }}</div>
+    <div class="kc-row" style="margin-top:10px"><a class="kc-btn sm" href="{{ public_link }}" target="_blank" rel="noopener">Open</a><button class="kc-btn sm" onclick="navigator.clipboard.writeText({{ public_link|tojson }}).then(()=>toast('Link copied'))">Copy link</button></div>
+    {% if not shop.demo %}
+    <label class="kc-label">Change the link name</label>
+    <div class="kc-row"><span class="kc-help">{{ base_url }}/c/</span><input class="kc-input" id="s-slug" value="{{ shop.slug }}" style="flex:1"><button class="kc-btn sm" onclick="saveSlug()">Change</button></div>
+    <div class="kc-help">Lowercase letters, numbers and dashes. Old links stop working.</div>
+    {% endif %}
+  </div>
+  <div class="kc-card" style="border-color:#f3c3be">
+    <h2>Danger zone</h2>
+    <p class="sub">These cannot be undone.</p>
+    <div class="kc-row" style="justify-content:space-between"><div><b>Clear all chats and orders</b><div class="kc-help">Menu and rules stay. Customers are forgotten.</div></div><button class="kc-btn danger sm" onclick="clearChats()">Clear chats</button></div>
+    {% if not shop.demo %}
+    <hr style="border:0;border-top:1px solid #F3F6F5;margin:14px 0">
+    <div class="kc-row" style="justify-content:space-between"><div><b>Delete shop</b><div class="kc-help">Removes the shop, its menu, chats and link. Your Google account stays; you can set up a new shop.</div></div><button class="kc-btn danger sm" onclick="deleteShop()">Delete shop</button></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const $ = id => document.getElementById(id);
+  async function saveShop() { await api("/api/settings/shop", {name: $("s-name").value, city: $("s-city").value, whatsapp_number: $("s-wa").value, timezone: $("s-tz").value}); toast("Shop details saved"); setTimeout(() => location.reload(), 600); }
+  async function saveSlug() { const r = await api("/api/settings/slug", {slug: $("s-slug").value.trim()}); toast("Link changed"); setTimeout(() => location.reload(), 600); }
+  async function saveProfileName() { await api("/api/settings/profile", {name: $("p-name").value}); toast("Profile saved"); setTimeout(() => location.reload(), 600); }
+  async function clearChats() { if (!confirm("Clear every chat, order and customer of this shop? The menu stays.")) return; await api("/api/settings/clear-chats", {}); toast("Chats cleared"); }
+  async function deleteShop() { if (!confirm("Delete this shop and everything in it? This cannot be undone.")) return; if (!confirm("Last check: delete the shop for good?")) return; const r = await api("/api/settings/delete-shop", {}); location.href = r.redirect || "/setup"; }
+</script>
+{% endblock %}

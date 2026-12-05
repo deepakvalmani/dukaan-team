@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 import auth
 import customer_agent as agent
+import shops
 import wizard
 from agents import llm_available
 from mongo_store import ShopStore
@@ -313,6 +314,82 @@ def profile(request: Request, body: ProfileIn):
     request.app.state.mstore.db.shops.update_one({"_id": ObjectId(request.state.shop["_id"])}, {"$set": {"name": name}})
     st.audit("chef", "edit_profile", "shop", 0, "profile and greeting")
     return {"ok": True}
+
+
+# ---------- settings ----------
+class ShopSettingsIn(BaseModel):
+    name: str
+    city: str = ""
+    whatsapp_number: str = ""
+    timezone: str = "Asia/Karachi"
+    csrf: str | None = None
+
+
+class SlugIn(BaseModel):
+    slug: str
+    csrf: str | None = None
+
+
+@router.post("/settings/shop")
+def settings_shop(request: Request, body: ShopSettingsIn):
+    st = guard(request, body.csrf)
+    auth.require_not_demo(request.state.shop)
+    errors = wizard.validate_shop({"name": body.name, "timezone": body.timezone, "whatsapp_number": body.whatsapp_number})
+    if errors:
+        raise HTTPException(400, "; ".join(errors))
+    name = body.name.strip()
+    request.app.state.mstore.db.shops.update_one({"_id": ObjectId(request.state.shop["_id"])}, {"$set": {
+        "name": name, "city": body.city.strip(), "whatsapp_number": body.whatsapp_number.strip(), "timezone": body.timezone}})
+    st.set_rule("shop.name", name)
+    st.audit("chef", "edit_profile", "shop", 0, "shop details")
+    return {"ok": True}
+
+
+class ProfileNameIn(BaseModel):
+    name: str
+    csrf: str | None = None
+
+
+@router.post("/settings/profile")
+def settings_profile(request: Request, body: ProfileNameIn):
+    guard(request, body.csrf)
+    auth.require_not_demo(request.state.shop)
+    name = body.name.strip()
+    if not 1 <= len(name) <= 60:
+        raise HTTPException(400, "name must be 1 to 60 characters")
+    request.app.state.mstore.db.users.update_one({"_id": ObjectId(request.state.user["_id"])}, {"$set": {"name": name}})
+    return {"ok": True}
+
+
+@router.post("/settings/slug")
+def settings_slug(request: Request, body: SlugIn):
+    guard(request, body.csrf)
+    auth.require_not_demo(request.state.shop)
+    slug = body.slug.strip()
+    if not slug or shops.slugify(slug) != slug or len(slug) < 3:
+        raise HTTPException(400, "use lowercase letters, numbers and dashes only, at least 3 characters")
+    mstore = request.app.state.mstore
+    taken = mstore.db.shops.find_one({"slug": slug}, {"_id": 1})
+    if taken and str(taken["_id"]) != request.state.shop["_id"]:
+        raise HTTPException(400, "that link is already taken")
+    mstore.db.shops.update_one({"_id": ObjectId(request.state.shop["_id"])}, {"$set": {"slug": slug}})
+    return {"ok": True, "slug": slug}
+
+
+@router.post("/settings/clear-chats")
+def settings_clear_chats(request: Request, body: Csrf | None = None):
+    st = guard(request, body.csrf if body else None)
+    st.clear_chats()
+    st.audit("chef", "edit_profile", "shop", 0, "cleared all chats and orders")
+    return {"ok": True}
+
+
+@router.post("/settings/delete-shop")
+def settings_delete_shop(request: Request, body: Csrf | None = None):
+    guard(request, body.csrf if body else None)
+    auth.require_not_demo(request.state.shop)
+    shops.delete_shop(request.app.state.mstore, request.state.shop["_id"])
+    return {"ok": True, "redirect": "/setup"}
 
 
 @router.get("/csrf")
