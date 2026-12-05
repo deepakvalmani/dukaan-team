@@ -34,7 +34,7 @@ Two deployables live in this repo:
 
 1. Vercel -> Add New Project -> import `deepakvalmani/dukaan-team`.
 2. **Root Directory**: `vercel-app`. Framework preset: FastAPI (auto-detected).
-   `vercel-app/vercel.json` routes every path to `index.py` with a 60 s limit for Gemini calls.
+   `vercel-app/vercel.json` only raises the function limit to 60 s for Gemini calls; the FastAPI preset routes every path to `index.py` by itself (an explicit rewrite breaks routing).
 3. **Environment Variables** (all environments):
 
    | Variable | Value |
