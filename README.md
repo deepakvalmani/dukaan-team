@@ -44,3 +44,49 @@ this into after the event.
 - One agent per person, branch `agent/<name>`, PR to `main`.
 - You may touch only your agent's files (see the shared contract).
 - Integration happens together at the end.
+
+## WhatsApp sandbox
+
+The Twilio WhatsApp sandbox lets any phone that has joined it chat with the
+Customer Agent. `webhook.py` receives Twilio's form posts, calls
+`customer_agent.handle_inbound`, and answers with TwiML. It shares
+`dukaan.sqlite` with the Streamlit app, so sandbox chats appear on the board.
+
+Setup (once, about 10 minutes):
+
+1. Create a free Twilio account (a phone number is needed for verification).
+2. Console → Messaging → Try it out → **Send a WhatsApp message**. Note the
+   sandbox number (+1 415 523 8886) and the join code (`join <two-words>`).
+3. From your phone, WhatsApp the sandbox number with the join code. Ask a
+   teammate to join too; the judge's phone joins during the demo.
+4. Console → Account Info: copy **Account SID** and **Auth Token** into
+   `.env` (never commit it):
+   ```
+   TWILIO_ACCOUNT_SID=AC...
+   TWILIO_AUTH_TOKEN=...
+   TWILIO_WHATSAPP_FROM=whatsapp:+14155238886
+   ```
+5. Install ngrok (`winget install ngrok.ngrok`) and sign in:
+   `ngrok config add-authtoken <token>`.
+6. `pip install -r requirements.txt` (fastapi, uvicorn, twilio,
+   python-multipart are listed there).
+
+Run:
+
+```powershell
+uvicorn webhook:app --port 8000 --reload
+```
+
+```powershell
+ngrok http 8000
+```
+
+Paste `https://<ngrok>/twilio` into Sandbox settings → **When a message
+comes in** (POST) and save. Send "hi" from your phone; the reply arrives on
+WhatsApp and the chat shows in the Live chat tab after a refresh.
+
+Check: `GET http://localhost:8000/health` returns `{"ok": true, "llm": ..., "twilio": ...}`.
+Send a test message: `python scripts/send_test.py +92300XXXXXXX`.
+If ngrok restarts, paste the new URL into the sandbox settings again. If
+Twilio misbehaves on stage, the Live chat tab uses the same `handle_inbound`
+call.
