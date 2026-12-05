@@ -27,3 +27,12 @@ def test_regenerate_secret_invalidates_old(client, mstore, no_llm):
     client.cookies.clear()
     assert client.post(f"/hook/{shop['slug']}/{old}", json={"phone": "1", "text": "x"}).status_code == 404
     assert client.post(f"/hook/{shop['slug']}/{r.json()['secret']}", json={"phone": "1", "text": "x"}).status_code == 200
+
+
+def test_copy_buttons_do_not_break_on_quotes(client, mstore, no_llm):
+    """A link inside onclick="..." must not be emitted as a double-quoted JSON string."""
+    login_as(client, mstore)
+    for path in ("/app/whatsapp", "/app/settings"):
+        html = client.get(path).text
+        assert 'writeText("http' not in html, path
+        assert 'data-copy="http://localhost:8000/c/' in html, path

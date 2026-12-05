@@ -2,7 +2,7 @@
 (function () {
   const KEY = "kc_pub:" + PC.slug;
   const $ = (id) => document.getElementById(id);
-  let who = null, shown = 0, timer = null, sending = false;
+  let who = null, shown = 0, timer = null, sending = false, epoch = 0;
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   function bubble(direction, text, extra) {
@@ -21,19 +21,29 @@
   function save(v) { localStorage.setItem(KEY, JSON.stringify(v)); }
 
   async function poll() {
-    if (!who || sending) return;
+    if (!who) return;
+    const e = epoch;  // a send in flight bumps epoch; answers from before it are stale
     try {
       const r = await fetch(`/api/public/${encodeURIComponent(PC.slug)}/messages?phone=${encodeURIComponent(who.phone)}`, {headers: {Accept: "application/json"}});
-      if (!r.ok) return;
+      if (!r.ok || e !== epoch) return;
       const data = await r.json();
+      if (e !== epoch) return;
       render(data.messages || []);
     } catch (e) { /* offline: keep what we have */ }
   }
 
+  // The server is the source of truth: whenever its count differs from what we drew, redraw
+  // everything. Optimistic bubbles (.pending) survive only while their send is in flight.
   function render(msgs) {
-    if (msgs.length < shown) { $("pc-log").innerHTML = ""; shown = 0; bubble("out", PC.greeting, "greet"); }
-    for (let i = shown; i < msgs.length; i++) bubble(msgs[i].direction, msgs[i].text);
+    if (msgs.length === shown) return;
+    const log = $("pc-log");
+    const pending = sending ? Array.from(log.querySelectorAll(".pending")) : [];
+    log.innerHTML = "";
+    bubble("out", PC.greeting, "greet");
+    msgs.forEach((m) => bubble(m.direction, m.text));
     shown = msgs.length;
+    pending.forEach((p) => log.appendChild(p));
+    log.scrollTop = log.scrollHeight;
   }
 
   function openChat() {
@@ -73,20 +83,25 @@
     if (!text || !who || sending) return false;
     input.value = "";
     sending = true;
-    bubble("in", text);
-    shown += 1;
-    const typing = bubble("out", "…", "typing");
+    epoch += 1;
+    const mine = bubble("in", text, "pending");
+    const typing = bubble("out", "…", "typing pending");
     try {
       const r = await fetch(`/api/public/${encodeURIComponent(PC.slug)}/chat`, {
         method: "POST", headers: {"Content-Type": "application/json", Accept: "application/json"},
         body: JSON.stringify({phone: who.phone, name: who.name, text})});
       const data = await r.json().catch(() => ({}));
       typing.remove();
-      if (r.status === 429) { bubble("out", data.reply || "Please wait a few minutes.", "warn"); }
-      else if (!r.ok) { bubble("out", data.detail || "Something went wrong, please try again.", "warn"); }
-      else if (data.reply) { bubble("out", data.reply); shown += 1; }
+      if (r.status === 429) { mine.classList.remove("pending"); bubble("out", data.reply || "Please wait a few minutes.", "warn"); }
+      else if (!r.ok) { mine.classList.remove("pending"); bubble("out", data.detail || "Something went wrong, please try again.", "warn"); }
+      else {
+        if (data.reply) bubble("out", data.reply, "pending");
+        sending = false;
+        await poll();  // redraw from the server; the pending copies go away
+      }
     } catch (e) {
       typing.remove();
+      mine.classList.remove("pending");
       bubble("out", "No connection. Please try again.", "warn");
     } finally { sending = false; }
     return false;

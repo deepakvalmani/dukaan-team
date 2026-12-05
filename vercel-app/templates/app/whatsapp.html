@@ -11,7 +11,7 @@
     </div>
     <div style="text-align:right;flex:none">
       <div class="kc-help">Your chat link</div>
-      <div class="kc-row" style="justify-content:flex-end"><a class="kc-btn sm" href="{{ public_link }}" target="_blank" rel="noopener">Open</a><button class="kc-btn sm" onclick="navigator.clipboard.writeText({{ public_link|tojson }}).then(()=>toast('Link copied'))">Copy link</button></div>
+      <div class="kc-row" style="justify-content:flex-end"><a class="kc-btn sm" href="{{ public_link }}" target="_blank" rel="noopener">Open</a><button class="kc-btn sm" data-copy="{{ public_link }}" onclick="navigator.clipboard.writeText(this.dataset.copy).then(()=>toast('Link copied'))">Copy link</button></div>
     </div>
   </div>
 </div>

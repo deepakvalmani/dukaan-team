@@ -31,7 +31,7 @@
     <h2>Your chat link</h2>
     <p class="sub">Customers open this to chat with your assistant. It also appears on their WhatsApp later.</p>
     <div class="wz-link" style="background:#F3F6F5;border-radius:12px;padding:12px 14px;font-family:ui-monospace,Consolas,monospace;font-size:13px;word-break:break-all">{{ public_link }}</div>
-    <div class="kc-row" style="margin-top:10px"><a class="kc-btn sm" href="{{ public_link }}" target="_blank" rel="noopener">Open</a><button class="kc-btn sm" onclick="navigator.clipboard.writeText({{ public_link|tojson }}).then(()=>toast('Link copied'))">Copy link</button></div>
+    <div class="kc-row" style="margin-top:10px"><a class="kc-btn sm" href="{{ public_link }}" target="_blank" rel="noopener">Open</a><button class="kc-btn sm" data-copy="{{ public_link }}" onclick="navigator.clipboard.writeText(this.dataset.copy).then(()=>toast('Link copied'))">Copy link</button></div>
     {% if not shop.demo %}
     <label class="kc-label">Change the link name</label>
     <div class="kc-row"><span class="kc-help">{{ base_url }}/c/</span><input class="kc-input" id="s-slug" value="{{ shop.slug }}" style="flex:1"><button class="kc-btn sm" onclick="saveSlug()">Change</button></div>
