@@ -518,7 +518,7 @@ def _heuristic_analyze(event: dict, store: Store, settings: dict) -> dict:
 # Agent 2: books_agent (inventory + finance, pure code)
 # ----------------------------------------------------------------------------
 def _sold_orders(store: Store) -> list[dict]:
-    return [o for o in store.orders() if o["status"] in ("confirmed", "paid")]
+    return [o for o in store.legacy_orders() if o["status"] in ("confirmed", "paid")]
 
 
 def _deduct_and_book(store: Store, day: int, fee: int) -> tuple[int, int]:
@@ -593,7 +593,7 @@ def run_books(store: Store, day: int) -> dict:
     warnings = _stock_warnings(store, sold, day, settings)
     margins, margin_alerts = _margins(store, sold, settings)
 
-    cod_pending = sum(int(o["total"]) for o in store.orders("confirmed") if (o["payment_method"] or "") == "COD")
+    cod_pending = sum(int(o["total"]) for o in store.legacy_orders("confirmed") if (o["payment_method"] or "") == "COD")
     week_lo = day - 6
     week_rows = {r["kind"]: int(r["s"]) for r in store.q(
         "SELECT kind, COALESCE(SUM(amount),0) s FROM ledger WHERE day BETWEEN ? AND ? GROUP BY kind", (week_lo, day))}
@@ -629,7 +629,7 @@ def run_books(store: Store, day: int) -> dict:
 # Agent 3: daily_brief
 # ----------------------------------------------------------------------------
 def _brief_sections(store: Store, day: int, books: dict) -> dict:
-    orders_today = [o for o in store.orders() if o["day"] == day]
+    orders_today = [o for o in store.legacy_orders() if o["day"] == day]
     events = store.events(day)
     flags = [f for f in store.flags("open")]
     total, needed = store.handled_vs_needed(day)

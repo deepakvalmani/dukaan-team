@@ -1,0 +1,26 @@
+{
+  "shop": {"name": "Amna's Kitchen", "signature": "- Amna's Kitchen", "hours": "11:00-22:00"},
+  "rules": {
+    "negotiation.style": "bundle_first",
+    "negotiation.max_discount_pct": 10,
+    "negotiation.max_rounds": 3,
+    "negotiation.allow_free_addon_as_sweetener": true,
+    "delivery.areas": {"Gulshan": 150, "Johar": 150, "DHA": 250, "Clifton": 250},
+    "delivery.pickup_allowed": true,
+    "kitchen.buffer_minutes": 15,
+    "kitchen.max_parallel_orders": 4,
+    "safety.block_patterns": ["otp", "account block", "verify", "click", "link", "advance payment", "pin"]
+  },
+  "items": [
+    {"id": "biryani_chicken", "name": "Chicken Biryani", "description": "Karachi style, fresh daily",
+     "price": 550, "floor_price": 500, "prep_minutes": 40, "ingredients": ["chicken", "basmati", "yogurt"],
+     "allergens": ["dairy"], "add_ons": [{"name": "Raita", "price": 50}, {"name": "Shami", "price": 80}],
+     "portions": ["single", "family (4)"], "daily_capacity": 20, "available_today": true},
+    {"id": "daal_chawal", "name": "Daal Chawal", "description": "Comfort food", "price": 300,
+     "floor_price": 270, "prep_minutes": 25, "ingredients": ["daal", "rice"], "allergens": [],
+     "add_ons": [{"name": "Achar", "price": 30}], "portions": ["single"], "daily_capacity": 4, "available_today": true},
+    {"id": "haleem", "name": "Haleem", "description": "Weekend special", "price": 450, "floor_price": 420,
+     "prep_minutes": 60, "ingredients": ["wheat", "beef"], "allergens": ["gluten"], "add_ons": [],
+     "portions": ["single"], "daily_capacity": 10, "available_today": false}
+  ]
+}

@@ -40,7 +40,57 @@ CREATE TABLE IF NOT EXISTS audit(
   id INTEGER PRIMARY KEY, day INTEGER, agent TEXT, action TEXT, entity TEXT,
   entity_id INTEGER, reason TEXT);
 CREATE TABLE IF NOT EXISTS briefs(day INTEGER PRIMARY KEY, text TEXT, sections TEXT);
+
+-- ---- home-chef (v3) tables ----
+CREATE TABLE IF NOT EXISTS menu_items(
+  id TEXT PRIMARY KEY, name TEXT, description TEXT DEFAULT '', price INTEGER, floor_price INTEGER,
+  prep_minutes INTEGER DEFAULT 30, ingredients_json TEXT DEFAULT '[]', allergens_json TEXT DEFAULT '[]',
+  add_ons_json TEXT DEFAULT '[]', portions_json TEXT DEFAULT '[]', daily_capacity INTEGER DEFAULT 20,
+  sold_today INTEGER DEFAULT 0, available_today INTEGER DEFAULT 1);
+CREATE TABLE IF NOT EXISTS rules(key TEXT PRIMARY KEY, value_json TEXT);
+CREATE TABLE IF NOT EXISTS conversations(
+  id INTEGER PRIMARY KEY, customer_id INTEGER, channel TEXT DEFAULT 'sim', state TEXT DEFAULT 'new',
+  cart_json TEXT DEFAULT '[]', agreed_total INTEGER DEFAULT 0, floor_total INTEGER DEFAULT 0,
+  delivery_json TEXT DEFAULT '{}', requested_time TEXT, rounds INTEGER DEFAULT 0, last_offer INTEGER,
+  created_at TEXT, updated_at TEXT, chef_note TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS messages(
+  id INTEGER PRIMARY KEY, conversation_id INTEGER, ts TEXT, direction TEXT, text TEXT,
+  state_after TEXT, reason TEXT, source TEXT);
+CREATE TABLE IF NOT EXISTS chef_orders(
+  id INTEGER PRIMARY KEY, conversation_id INTEGER, customer_id INTEGER, items_json TEXT, total INTEGER,
+  floor_total INTEGER DEFAULT 0, status TEXT DEFAULT 'awaiting_chef', eta_minutes INTEGER, ready_at TEXT,
+  created_at TEXT, decided_at TEXT, decision_note TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS conv_flags(
+  id INTEGER PRIMARY KEY, conversation_id INTEGER, kind TEXT, evidence TEXT, status TEXT DEFAULT 'open',
+  created_at TEXT);
 """
+
+# Home-chef rule defaults (spec v3 §8). store.rule(key) falls back to these.
+DEFAULT_RULES: dict[str, Any] = {
+    "shop.name": "Amna's Kitchen",
+    "negotiation.style": "bundle_first",
+    "negotiation.max_discount_pct": 10,
+    "negotiation.max_rounds": 3,
+    "negotiation.allow_free_addon_as_sweetener": True,
+    "delivery.areas": {"Gulshan": 150, "Johar": 150, "DHA": 250, "Clifton": 250},
+    "delivery.pickup_allowed": True,
+    "kitchen.hours": "11:00-22:00",
+    "kitchen.buffer_minutes": 15,
+    "kitchen.max_parallel_orders": 4,
+    "chat.language": "roman_urdu",
+    "chat.tone": "warm",
+    "chat.signature": "- Amna's Kitchen",
+    "chat.outside_hours_message": "Kitchen 11 baje khulti hai, order note kar leti hoon.",
+    "safety.block_patterns": ["otp", "account block", "verify", "click", "link", "advance payment", "pin"],
+}
+
+ACTIVE_STATES = ("new", "browsing", "asking", "building_cart", "negotiating", "collecting_details",
+                 "ready_for_chef", "awaiting_chef")
+
+
+def _now_iso() -> str:
+    from datetime import datetime
+    return datetime.now().replace(microsecond=0).isoformat()
 
 DEFAULT_SETTINGS: dict[str, Any] = {
     "shop.name": "Amna's Lawn",
@@ -111,11 +161,17 @@ class Store:
         return merged
 
     # ---------- audit ----------
-    def audit(self, day: int, agent: str, action: str, entity: str, entity_id: int, reason: str) -> None:
+    def audit(self, *args: Any) -> None:
+        """New: audit(agent, action, entity, entity_id, reason). Legacy: audit(day, agent, ...)."""
+        if len(args) == 6:
+            day, agent, action, entity, entity_id, reason = args
+        else:
+            agent, action, entity, entity_id, reason = args
+            day = 0
         self.x("INSERT INTO audit(day,agent,action,entity,entity_id,reason) VALUES(?,?,?,?,?,?)",
                (day, agent, action, entity, entity_id, reason))
 
-    def audit_rows(self, day: int | None = None, limit: int = 200) -> list[dict]:
+    def audit_rows(self, limit: int = 50, day: int | None = None) -> list[dict]:
         if day is None:
             return self.q("SELECT * FROM audit ORDER BY id DESC LIMIT ?", (limit,))
         return self.q("SELECT * FROM audit WHERE day=? ORDER BY id DESC LIMIT ?", (day, limit))
@@ -216,24 +272,40 @@ class Store:
         self.audit(day, agent, "add_order", "order", oid, reason)
         return oid
 
-    def orders(self, status: str | None = None) -> list[dict]:
+    def legacy_orders(self, status: str | None = None) -> list[dict]:
         rows = (self.q("SELECT * FROM orders WHERE status=? ORDER BY id DESC", (status,)) if status
                 else self.q("SELECT * FROM orders ORDER BY id DESC"))
         for r in rows:
             r["items"] = json.loads(r["items"] or "[]")
         return rows
 
-    def update_order(self, order_id: int, day: int, agent: str, reason: str, **fields: Any) -> None:
+    def update_order(self, order_id: int, *legacy: Any, **fields: Any) -> None:
+        """New: update_order(order_id, **fields) on chef_orders.
+        Legacy: update_order(order_id, day, agent, reason, **fields) on the old orders table."""
         if not fields:
             return
+        if legacy:
+            day, agent, reason = legacy
+            if "items" in fields:
+                fields["items"] = _dumps(fields["items"])
+            sets = ", ".join(f"{k}=?" for k in fields)
+            self.x(f"UPDATE orders SET {sets} WHERE id=?", (*fields.values(), order_id))
+            self.audit(day, agent, "update_order", "order", order_id, reason)
+            return
         if "items" in fields:
-            fields["items"] = _dumps(fields["items"])
+            fields["items_json"] = _dumps(fields.pop("items"))
         sets = ", ".join(f"{k}=?" for k in fields)
-        self.x(f"UPDATE orders SET {sets} WHERE id=?", (*fields.values(), order_id))
-        self.audit(day, agent, "update_order", "order", order_id, reason)
+        self.x(f"UPDATE chef_orders SET {sets} WHERE id=?", (*fields.values(), order_id))
 
     # ---------- flags ----------
-    def add_flag(self, day: int, event_id: int, kind: str, severity: str, evidence: dict, agent: str, reason: str) -> int | None:
+    def add_flag(self, *args: Any) -> int | None:
+        """New: add_flag(conversation_id, kind, evidence) -> conv_flags.
+        Legacy: add_flag(day, event_id, kind, severity, evidence, agent, reason)."""
+        if len(args) == 3:
+            conversation_id, kind, evidence = args
+            return self.x("INSERT INTO conv_flags(conversation_id,kind,evidence,created_at) VALUES(?,?,?,?)",
+                          (conversation_id, kind, _dumps(evidence), _now_iso()))
+        day, event_id, kind, severity, evidence, agent, reason = args
         if self.one("SELECT 1 FROM flags WHERE event_id=?", (event_id,)):
             return None
         fid = self.x("INSERT INTO flags(day,event_id,kind,severity,evidence) VALUES(?,?,?,?,?)",
@@ -242,15 +314,199 @@ class Store:
         return fid
 
     def flags(self, status: str | None = "open") -> list[dict]:
-        rows = (self.q("SELECT * FROM flags WHERE status=? ORDER BY id DESC", (status,)) if status
-                else self.q("SELECT * FROM flags ORDER BY id DESC"))
+        rows = (self.q("SELECT * FROM conv_flags WHERE status=? ORDER BY id DESC", (status,)) if status
+                else self.q("SELECT * FROM conv_flags ORDER BY id DESC"))
         for r in rows:
             r["evidence"] = json.loads(r["evidence"] or "{}")
         return rows
 
     def set_flag_status(self, flag_id: int, status: str, day: int = 0) -> None:
-        self.x("UPDATE flags SET status=? WHERE id=?", (status, flag_id))
-        self.audit(day, "owner", "flag_" + status, "flag", flag_id, "owner action")
+        self.x("UPDATE conv_flags SET status=? WHERE id=?", (status, flag_id))
+        self.audit("chef", "flag_" + status, "flag", flag_id, "chef action")
+
+    # ======================================================================
+    # Home-chef (v3): menu, rules, conversations, messages, chef orders
+    # ======================================================================
+
+    # ---------- menu ----------
+    def load_menu(self, path: str | Path) -> None:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        shop = data.get("shop", {})
+        if shop.get("name"):
+            self.set_rule("shop.name", shop["name"])
+        if shop.get("signature"):
+            self.set_rule("chat.signature", shop["signature"])
+        if shop.get("hours"):
+            self.set_rule("kitchen.hours", shop["hours"])
+        for k, v in (data.get("rules") or {}).items():
+            self.set_rule(k, v)
+        for item in data.get("items", []):
+            self.upsert_menu_item(item)
+
+    def upsert_menu_item(self, item: dict) -> str:
+        iid = item.get("id") or item["name"].lower().replace(" ", "_")
+        existing = self.one("SELECT sold_today FROM menu_items WHERE id=?", (iid,))
+        sold = existing["sold_today"] if existing else 0
+        self.x("""INSERT OR REPLACE INTO menu_items(id,name,description,price,floor_price,prep_minutes,
+                  ingredients_json,allergens_json,add_ons_json,portions_json,daily_capacity,sold_today,available_today)
+                  VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+               (iid, item["name"], item.get("description", ""), int(item["price"]),
+                int(item.get("floor_price", item["price"])), int(item.get("prep_minutes", 30)),
+                _dumps(item.get("ingredients", [])), _dumps(item.get("allergens", [])),
+                _dumps(item.get("add_ons", [])), _dumps(item.get("portions", [])),
+                int(item.get("daily_capacity", 20)), int(item.get("sold_today", sold)),
+                1 if item.get("available_today", True) else 0))
+        return iid
+
+    def _menu_row(self, r: dict) -> dict:
+        r["ingredients"] = json.loads(r.pop("ingredients_json") or "[]")
+        r["allergens"] = json.loads(r.pop("allergens_json") or "[]")
+        r["add_ons"] = json.loads(r.pop("add_ons_json") or "[]")
+        r["portions"] = json.loads(r.pop("portions_json") or "[]")
+        r["available_today"] = bool(r["available_today"])
+        r["remaining"] = max(0, int(r["daily_capacity"]) - int(r["sold_today"]))
+        return r
+
+    def menu_items(self, available_only: bool = False) -> list[dict]:
+        sql = "SELECT * FROM menu_items" + (" WHERE available_today=1" if available_only else "") + " ORDER BY name"
+        return [self._menu_row(r) for r in self.q(sql)]
+
+    def menu_item(self, item_id: str) -> dict | None:
+        r = self.one("SELECT * FROM menu_items WHERE id=?", (item_id,))
+        return self._menu_row(r) if r else None
+
+    def adjust_sold(self, item_id: str, delta: int) -> None:
+        self.x("UPDATE menu_items SET sold_today = MAX(0, sold_today + ?) WHERE id=?", (delta, item_id))
+
+    # ---------- rules ----------
+    def rule(self, key: str, default: Any = None) -> Any:
+        row = self.one("SELECT value_json FROM rules WHERE key=?", (key,))
+        if row:
+            return json.loads(row["value_json"])
+        return DEFAULT_RULES.get(key, default)
+
+    def set_rule(self, key: str, value: Any) -> None:
+        self.x("INSERT OR REPLACE INTO rules(key,value_json) VALUES(?,?)", (key, _dumps(value)))
+
+    def all_rules(self) -> dict[str, Any]:
+        merged = dict(DEFAULT_RULES)
+        for r in self.q("SELECT key,value_json FROM rules"):
+            merged[r["key"]] = json.loads(r["value_json"])
+        return merged
+
+    # ---------- conversations ----------
+    def _conv_row(self, r: dict) -> dict:
+        r["cart"] = json.loads(r.pop("cart_json") or "[]")
+        r["delivery"] = json.loads(r.pop("delivery_json") or "{}")
+        c = self.one("SELECT phone,name FROM customers WHERE id=?", (r["customer_id"],)) or {}
+        r["phone"] = c.get("phone")
+        r["name"] = c.get("name")
+        return r
+
+    def get_or_create_conversation(self, phone: str, name: str | None, channel: str = "sim") -> dict:
+        cust = self.upsert_customer(phone, name, 0)
+        row = self.one("""SELECT * FROM conversations WHERE customer_id=? AND state IN (%s)
+                          ORDER BY id DESC LIMIT 1""" % ",".join("?" * len(ACTIVE_STATES)),
+                       (cust["id"], *ACTIVE_STATES))
+        if row:
+            return self._conv_row(row)
+        ts = _now_iso()
+        cid = self.x("INSERT INTO conversations(customer_id,channel,created_at,updated_at) VALUES(?,?,?,?)",
+                     (cust["id"], channel, ts, ts))
+        return self.conversation(cid)
+
+    def conversation(self, conversation_id: int) -> dict | None:
+        r = self.one("SELECT * FROM conversations WHERE id=?", (conversation_id,))
+        return self._conv_row(r) if r else None
+
+    def conversations(self, state: str | list | tuple | None = None) -> list[dict]:
+        if state is None:
+            rows = self.q("SELECT * FROM conversations ORDER BY updated_at DESC")
+        else:
+            states = [state] if isinstance(state, str) else list(state)
+            rows = self.q("SELECT * FROM conversations WHERE state IN (%s) ORDER BY updated_at DESC"
+                          % ",".join("?" * len(states)), states)
+        return [self._conv_row(r) for r in rows]
+
+    def update_conversation(self, conversation_id: int, **fields: Any) -> None:
+        if "cart" in fields:
+            fields["cart_json"] = _dumps(fields.pop("cart"))
+        if "delivery" in fields:
+            fields["delivery_json"] = _dumps(fields.pop("delivery"))
+        fields["updated_at"] = _now_iso()
+        sets = ", ".join(f"{k}=?" for k in fields)
+        self.x(f"UPDATE conversations SET {sets} WHERE id=?", (*fields.values(), conversation_id))
+
+    def set_customer_name(self, customer_id: int, name: str) -> None:
+        self.x("UPDATE customers SET name=? WHERE id=?", (name, customer_id))
+
+    # ---------- messages ----------
+    def add_message(self, conversation_id: int, direction: str, text: str, state_after: str | None = None,
+                    reason: str | None = None, source: str | None = None) -> int:
+        return self.x("INSERT INTO messages(conversation_id,ts,direction,text,state_after,reason,source) VALUES(?,?,?,?,?,?,?)",
+                      (conversation_id, _now_iso(), direction, text, state_after, reason, source))
+
+    def messages(self, conversation_id: int, limit: int = 10) -> list[dict]:
+        rows = self.q("SELECT * FROM messages WHERE conversation_id=? ORDER BY id DESC LIMIT ?",
+                      (conversation_id, limit))
+        return list(reversed(rows))
+
+    # ---------- chef orders ----------
+    def create_order(self, conversation_id: int, customer_id: int, items: list[dict], total: int,
+                     floor_total: int = 0) -> int:
+        oid = self.x("""INSERT INTO chef_orders(conversation_id,customer_id,items_json,total,floor_total,status,created_at)
+                        VALUES(?,?,?,?,?,'awaiting_chef',?)""",
+                     (conversation_id, customer_id, _dumps(items), total, floor_total, _now_iso()))
+        self.x("UPDATE customers SET orders_count = orders_count + 1 WHERE id=?", (customer_id,))
+        return oid
+
+    def _order_row(self, r: dict) -> dict:
+        r["items"] = json.loads(r.pop("items_json") or "[]")
+        c = self.one("SELECT phone,name FROM customers WHERE id=?", (r["customer_id"],)) or {}
+        r["phone"] = c.get("phone")
+        r["name"] = c.get("name")
+        return r
+
+    def orders(self, status: str | None = None) -> list[dict]:
+        rows = (self.q("SELECT * FROM chef_orders WHERE status=? ORDER BY id DESC", (status,)) if status
+                else self.q("SELECT * FROM chef_orders ORDER BY id DESC"))
+        return [self._order_row(r) for r in rows]
+
+    def order(self, order_id: int) -> dict | None:
+        r = self.one("SELECT * FROM chef_orders WHERE id=?", (order_id,))
+        return self._order_row(r) if r else None
+
+    # ---------- counters / demo ----------
+    def today_counts(self) -> dict:
+        def c(sql: str) -> int:
+            return int(self.one(sql)["c"])
+        return {
+            "conversations": c("SELECT COUNT(*) c FROM conversations"),
+            "orders": c("SELECT COUNT(*) c FROM chef_orders"),
+            "chef_actions": c("SELECT COUNT(*) c FROM audit WHERE agent='chef'"),
+            "auto_replies": c("SELECT COUNT(*) c FROM messages WHERE direction='out' AND source != 'chef'"),
+        }
+
+    def reset_demo(self, menu_path: str | Path = "demo/menu.json", seeds_dir: str | Path = "demo/conversations") -> None:
+        for t in ("conversations", "messages", "chef_orders", "conv_flags", "customers", "audit", "menu_items", "rules"):
+            self.x(f"DELETE FROM {t}")
+        if Path(menu_path).exists():
+            self.load_menu(menu_path)
+        import glob
+        try:
+            import customer_agent  # lazy: avoids a circular import
+        except ImportError:
+            return
+        for f in sorted(glob.glob(str(Path(seeds_dir) / "seed_*.json"))):
+            try:
+                msgs = json.loads(Path(f).read_text(encoding="utf-8"))
+                res = None
+                for m in msgs:
+                    res = customer_agent.handle_inbound(self, m["phone"], m.get("name"), m["text"], channel="sim")
+                if "confirmed" in Path(f).name and res and res.get("order_id"):
+                    customer_agent.chef_decide(self, res["order_id"], "confirm", eta_minutes=40)
+            except Exception as exc:  # noqa: BLE001 - a bad seed must not kill the reset
+                self.audit("system", "seed_error", "file", 0, f"{Path(f).name}: {exc}")
 
     # ---------- ledger / corrections / briefs ----------
     def add_ledger(self, day: int, kind: str, amount: int, ref_type: str, ref_id: int, note: str = "") -> None:
