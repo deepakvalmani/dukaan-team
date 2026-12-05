@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from ui.styles import avatar, bubbles_html, esc
+from ui.styles import avatar, bubbles_html, esc, pretty_state
 
 
 def _customer_options(store) -> list[tuple[str, str, str | None]]:
@@ -15,7 +15,7 @@ def _customer_options(store) -> list[tuple[str, str, str | None]]:
         if not phone or phone in seen:
             continue
         seen.add(phone)
-        out.append((f"{c.get('name') or 'Customer'} · {phone} · {c.get('state', '')}", phone, c.get("name")))
+        out.append((f"{c.get('name') or 'Customer'} · {phone} · {pretty_state(c.get('state', ''))}", phone, c.get("name")))
     return out
 
 
@@ -35,11 +35,11 @@ def render_chat(store, run_agent, demo_lines: list[str]) -> None:
             st.markdown(f'<div class="dk-card"><div class="head">{avatar(name or "Customer")}<div><div class="name">'
                         f'{esc(name or "Customer")}</div><div class="phone">{esc(phone)}</div></div></div></div>',
                         unsafe_allow_html=True)
-        st.markdown('<div class="dk-h">Judge script</div>', unsafe_allow_html=True)
+        st.markdown('<div class="dk-h">Try a sample order</div>', unsafe_allow_html=True)
         for i, line in enumerate(demo_lines):
             if st.button(f"{i + 1}. {line}", key=f"quick_{i}", use_container_width=True):
                 _send(store, run_agent, phone, name, line)
-        st.caption("The agent answers live from Gemini inside the chef's rules. Every reply shows its state and reason.")
+        st.caption("Type as a customer would on WhatsApp. The agent replies within your rules and shows why under each message.")
 
     with centre:
         conv_id = _conv_id_for(store, phone)

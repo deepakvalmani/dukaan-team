@@ -191,6 +191,27 @@ def chip(text: str, tone: str = "grey") -> str:
     return f'<span class="dk-chip {tone}">{esc(text)}</span>'
 
 
+STATE_LABELS = {
+    "new": "new chat", "browsing": "browsing menu", "asking": "asking about items", "building_cart": "choosing items",
+    "negotiating": "negotiating price", "collecting_details": "getting delivery details", "ready_for_chef": "ready for you",
+    "awaiting_chef": "waiting for you", "confirmed": "confirmed", "rejected": "declined", "closed": "completed",
+    "blocked": "blocked (suspicious)", "countered": "counter sent", "delivered": "delivered",
+}
+AGENT_LABELS = {"customer_agent": "Customer Agent", "guard": "Guard", "chef": "You", "system": "System", "owner": "You"}
+
+
+def pretty_state(state: object) -> str:
+    s = str(state or "")
+    return STATE_LABELS.get(s, s.replace("_", " "))
+
+
+def state_chip(state: object) -> str:
+    s = str(state or "")
+    tone = {"awaiting_chef": "amber", "ready_for_chef": "amber", "confirmed": "green", "delivered": "green",
+            "rejected": "red", "blocked": "red", "closed": "grey"}.get(s, "blue")
+    return chip(pretty_state(s), tone)
+
+
 def dot(on: bool, label: str) -> str:
     return f'<span class="dk-dot {"on" if on else "off"}"></span>{esc(label)}'
 
@@ -254,15 +275,17 @@ def bubbles_html(messages: list[dict], show_sub: bool = True, header: tuple[str,
         tick = '<span class="tick">✓✓</span>' if side == "agent" else ""
         parts.append(f'<div class="dk-row {side}"><div class="dk-bubble {cls}">{esc(text)}'
                      f'<span class="ts">{_hm(m.get("ts"))}{tick}</span></div>')
-        if side == "agent" and show_sub:
+        if side == "agent" and show_sub and cls != "chef":
             bits = []
             if m.get("state_after"):
-                bits.append(chip(m["state_after"], "blue"))
-            if m.get("reason"):
-                bits.append(f'<span class="why">{esc(m["reason"][:140])}</span>')
+                bits.append(state_chip(m["state_after"]))
+            reason = str(m.get("reason") or "")
+            reason = reason.split(" | guards:")[0].strip()
+            if reason and reason not in ("hold", "empty"):
+                bits.append(f'<span class="why">{esc(reason[:140])}</span>')
             src = str(m.get("source") or "")
-            if src:
-                bits.append(f'<span class="src {"fb" if src.startswith("fallback") else ""}">{esc(src)}</span>')
+            if src.startswith("fallback"):
+                bits.append('<span class="src fb">offline mode</span>')
             if bits:
                 parts.append(f'<div class="dk-sub">{"".join(bits)}</div>')
         parts.append("</div>")

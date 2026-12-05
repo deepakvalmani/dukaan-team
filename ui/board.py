@@ -7,7 +7,8 @@ from typing import Any
 
 import streamlit as st
 
-from ui.styles import avatar, bubbles_html, chip, esc
+from ui.styles import avatar, bubbles_html, chip, esc, state_chip
+from ui.styles import pretty_state as styles_pretty
 
 NEGOTIATING_STATES = ("browsing", "asking", "building_cart", "negotiating", "collecting_details")
 LOST_STATES = ("rejected", "blocked")
@@ -167,11 +168,11 @@ def render_card(store, kind: str, row: dict, key: str, await_: bool = False) -> 
     status_bits = ""
     if kind == "order":
         status = row.get("status", "")
-        status_bits = chip(status.replace("_", " "), "amber" if status == "awaiting_chef" else "blue")
+        status_bits = state_chip(status)
         if status == "confirmed":
             status_bits += chip(f"ETA {row.get('eta_minutes', '?')} min · ready {hhmm(row.get('ready_at'))}", "green")
     else:
-        status_bits = chip(str(row.get("state", "")).replace("_", " "), "blue")
+        status_bits = state_chip(row.get("state", ""))
     tail = last_message(store, conv_id, row)
     if kind == "conv" and row.get("agent_paused"):
         status_bits += chip("you are replying", "amber")
@@ -249,7 +250,7 @@ def render_drawer(store, agent) -> None:
     head, close = st.columns([6, 1])
     status = row.get("status") if sel["kind"] == "order" else row.get("state")
     head.markdown(f'<div class="dk-drawer"><div class="hd">{avatar(name, 44)}<div><div class="n">{esc(name)}</div>'
-                  f'<div class="p">{esc(phone)} · {chip(str(status or "").replace("_", " "), "amber" if status == "awaiting_chef" else "blue")}</div></div></div></div>',
+                  f'<div class="p">{esc(phone)} · {state_chip(status)}</div></div></div></div>',
                   unsafe_allow_html=True)
     if close.button("✕", key="drawer_close"):
         st.session_state.pop("selected", None)
@@ -309,7 +310,7 @@ def render_drawer(store, agent) -> None:
             st.session_state.last_turn = {"Chef"}
             st.rerun()
     elif sel["kind"] == "order":
-        st.info(f"Status: {row.get('status')}")
+        st.info(f"Status: {styles_pretty(row.get('status'))}")
 
     # ---- take over / chef reply --------------------------------------------------
     conv = store.conversation(conv_id) if conv_id is not None else None
