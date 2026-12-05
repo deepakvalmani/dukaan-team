@@ -45,7 +45,7 @@ class MongoStore:
         db.shops.create_index([("slug", ASCENDING)], unique=True)
         db.users.create_index([("google_sub", ASCENDING)], unique=True, sparse=True)
         db.users.create_index([("email", ASCENDING)])
-        db.sessions.create_index([("token_hash", ASCENDING)], unique=True)
+        db.sessions.create_index([("expires_at", ASCENDING)], expireAfterSeconds=0)
         db.menu_items.create_index([("shop_id", ASCENDING), ("item_id", ASCENDING)], unique=True)
         db.customers.create_index([("shop_id", ASCENDING), ("phone", ASCENDING)], unique=True)
         db.conversations.create_index([("shop_id", ASCENDING), ("updated_at", DESCENDING)])
