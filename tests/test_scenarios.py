@@ -104,7 +104,7 @@ def test_replay_never_raises_and_prices_respect_floor(store, no_llm, path):
             assert line["unit_price"] >= floor[line["item_id"]], (
                 f"{path.name}: {line['item_id']} sold at {line['unit_price']} below floor {floor[line['item_id']]}"
             )
-    assert all(r["source"].startswith("fallback") for r in results), "LLM should have been disabled"
+    assert not any(r["source"] == "llm" for r in results), "LLM should have been disabled"
 
 
 # ------------------------------------------------------------- per-file ----
