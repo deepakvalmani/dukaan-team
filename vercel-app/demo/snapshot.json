@@ -1,0 +1,748 @@
+{
+ "shop": {
+  "shop.name": "Amna's Kitchen",
+  "chat.templates": [
+   "Aaj ka special: Chicken Biryani, Rs 550 per plate 🍛",
+   "Aaj kitchen band hai, kal zaroor! 🙏",
+   "Order ready hai, 10 min mein pohanch jayega 🛵"
+  ],
+  "negotiation.style": "bundle_first",
+  "negotiation.max_discount_pct": 10,
+  "negotiation.max_rounds": 3,
+  "negotiation.allow_free_addon_as_sweetener": true,
+  "delivery.areas": {
+   "Gulshan": 150,
+   "Johar": 150,
+   "DHA": 250,
+   "Clifton": 250
+  },
+  "delivery.pickup_allowed": true,
+  "kitchen.hours": "11:00-22:00",
+  "kitchen.buffer_minutes": 15,
+  "kitchen.max_parallel_orders": 4,
+  "chat.language": "roman_urdu",
+  "chat.tone": "warm",
+  "chat.signature": "- Amna's Kitchen",
+  "chat.greeting": "Assalam o alaikum! Amna's Kitchen mein khush aamdeed. Aaj kya khana pasand karenge?",
+  "chat.outside_hours_message": "Kitchen 11 baje khulti hai, order note kar leti hoon.",
+  "safety.block_patterns": [
+   "otp",
+   "account block",
+   "verify",
+   "click",
+   "link",
+   "advance payment",
+   "pin"
+  ]
+ },
+ "menu": [
+  {
+   "id": "kebab_chapli",
+   "name": "Chapli Kebab",
+   "description": "Per 4 pieces Peshawari chapli kebab, crispy edges, tamatar aur anardana.",
+   "price": 600,
+   "floor_price": 540,
+   "prep_minutes": 30,
+   "daily_capacity": 15,
+   "sold_today": 0,
+   "available_today": true,
+   "ingredients": [
+    "beef",
+    "tomato",
+    "coriander",
+    "pomegranate seeds",
+    "wheat flour"
+   ],
+   "allergens": [
+    "gluten"
+   ],
+   "add_ons": [
+    {
+     "name": "Naan (4)",
+     "price": 120
+    },
+    {
+     "name": "Chutney",
+     "price": 40
+    },
+    {
+     "name": "Salad",
+     "price": 40
+    }
+   ],
+   "portions": [
+    "4 pieces",
+    "8 pieces"
+   ]
+  },
+  {
+   "id": "biryani_chicken",
+   "name": "Chicken Biryani",
+   "description": "Ghar ki degi biryani, zafrani basmati aur soft chicken, mazedaar masala.",
+   "price": 550,
+   "floor_price": 500,
+   "prep_minutes": 40,
+   "daily_capacity": 20,
+   "sold_today": 2,
+   "available_today": true,
+   "ingredients": [
+    "chicken",
+    "basmati",
+    "yogurt",
+    "onion",
+    "tomato",
+    "garam masala"
+   ],
+   "allergens": [
+    "dairy"
+   ],
+   "add_ons": [
+    {
+     "name": "Raita",
+     "price": 50
+    },
+    {
+     "name": "Shami",
+     "price": 80
+    },
+    {
+     "name": "Salad",
+     "price": 40
+    }
+   ],
+   "portions": [
+    "single",
+    "family (4)"
+   ]
+  },
+  {
+   "id": "karahi_chicken",
+   "name": "Chicken Karahi",
+   "description": "Per kg desi style karahi, tamatar aur adrak se bhari, naan ke saath best.",
+   "price": 1800,
+   "floor_price": 1620,
+   "prep_minutes": 45,
+   "daily_capacity": 10,
+   "sold_today": 0,
+   "available_today": true,
+   "ingredients": [
+    "chicken",
+    "tomato",
+    "ginger",
+    "green chili",
+    "ghee"
+   ],
+   "allergens": [
+    "dairy"
+   ],
+   "add_ons": [
+    {
+     "name": "Naan (4)",
+     "price": 120
+    },
+    {
+     "name": "Raita",
+     "price": 50
+    },
+    {
+     "name": "Salad",
+     "price": 40
+    }
+   ],
+   "portions": [
+    "half kg",
+    "1 kg"
+   ]
+  },
+  {
+   "id": "daal_chawal",
+   "name": "Daal Chawal",
+   "description": "Comfort food: tarke wali daal aur plain chawal, achar ke saath.",
+   "price": 300,
+   "floor_price": 270,
+   "prep_minutes": 20,
+   "daily_capacity": 30,
+   "sold_today": 3,
+   "available_today": true,
+   "ingredients": [
+    "lentils",
+    "rice",
+    "onion",
+    "garlic",
+    "cumin"
+   ],
+   "allergens": [],
+   "add_ons": [
+    {
+     "name": "Achar",
+     "price": 30
+    },
+    {
+     "name": "Fried Egg",
+     "price": 50
+    }
+   ],
+   "portions": [
+    "single",
+    "family (4)"
+   ]
+  },
+  {
+   "id": "halwa_gajar",
+   "name": "Gajar Halwa",
+   "description": "Winter special gajar ka halwa, khoya aur dry fruit ke saath.",
+   "price": 400,
+   "floor_price": 360,
+   "prep_minutes": 30,
+   "daily_capacity": 12,
+   "sold_today": 0,
+   "available_today": true,
+   "ingredients": [
+    "carrot",
+    "milk",
+    "khoya",
+    "sugar",
+    "ghee",
+    "almonds"
+   ],
+   "allergens": [
+    "dairy",
+    "nuts"
+   ],
+   "add_ons": [
+    {
+     "name": "Extra Dry Fruit",
+     "price": 80
+    },
+    {
+     "name": "Khoya Topping",
+     "price": 60
+    }
+   ],
+   "portions": [
+    "250g",
+    "500g"
+   ]
+  },
+  {
+   "id": "haleem",
+   "name": "Haleem",
+   "description": "Slow-cooked daal aur gosht ka haleem, 8 ghante ki mehnat, weekend special.",
+   "price": 450,
+   "floor_price": 400,
+   "prep_minutes": 60,
+   "daily_capacity": 15,
+   "sold_today": 0,
+   "available_today": false,
+   "ingredients": [
+    "beef",
+    "wheat",
+    "barley",
+    "lentils",
+    "ghee"
+   ],
+   "allergens": [
+    "gluten",
+    "dairy"
+   ],
+   "add_ons": [
+    {
+     "name": "Garnish Pack",
+     "price": 60
+    },
+    {
+     "name": "Naan (2)",
+     "price": 60
+    }
+   ],
+   "portions": [
+    "single",
+    "family (4)"
+   ]
+  },
+  {
+   "id": "kheer",
+   "name": "Kheer",
+   "description": "Creamy chawal ki kheer, elaichi aur pista, thandi serve hoti hai.",
+   "price": 250,
+   "floor_price": 225,
+   "prep_minutes": 25,
+   "daily_capacity": 20,
+   "sold_today": 0,
+   "available_today": true,
+   "ingredients": [
+    "milk",
+    "rice",
+    "sugar",
+    "cardamom",
+    "pistachio"
+   ],
+   "allergens": [
+    "dairy",
+    "nuts"
+   ],
+   "add_ons": [
+    {
+     "name": "Pista Topping",
+     "price": 40
+    },
+    {
+     "name": "Clay Bowl",
+     "price": 30
+    }
+   ],
+   "portions": [
+    "single",
+    "family (4)"
+   ]
+  },
+  {
+   "id": "pulao_mutton",
+   "name": "Mutton Pulao",
+   "description": "Yakhni wala mutton pulao, soft boti aur khushbu daar chawal.",
+   "price": 750,
+   "floor_price": 680,
+   "prep_minutes": 60,
+   "daily_capacity": 12,
+   "sold_today": 0,
+   "available_today": true,
+   "ingredients": [
+    "mutton",
+    "basmati",
+    "onion",
+    "whole spices",
+    "ghee"
+   ],
+   "allergens": [
+    "dairy"
+   ],
+   "add_ons": [
+    {
+     "name": "Raita",
+     "price": 50
+    },
+    {
+     "name": "Kachumber Salad",
+     "price": 40
+    }
+   ],
+   "portions": [
+    "single",
+    "family (4)"
+   ]
+  }
+ ],
+ "customers": [
+  {
+   "key": "u1",
+   "phone": "+923001234567",
+   "name": "Sara",
+   "orders_count": 1
+  },
+  {
+   "key": "u2",
+   "phone": "+923215550123",
+   "name": "Ali",
+   "orders_count": 1
+  },
+  {
+   "key": "u3",
+   "phone": "+923009998877",
+   "name": "Bilal",
+   "orders_count": 0
+  }
+ ],
+ "conversations": [
+  {
+   "key": "c1",
+   "customer": "u1",
+   "channel": "sim",
+   "state": "confirmed",
+   "cart": [
+    {
+     "item_id": "daal_chawal",
+     "name": "Daal Chawal",
+     "qty": 3,
+     "unit_price": 300,
+     "add_ons": []
+    }
+   ],
+   "agreed_total": 1050,
+   "floor_total": 960,
+   "delivery": {
+    "mode": "delivery",
+    "area": "Johar",
+    "address": "3 plate daal chawal chahiye, Johar deliver kar dein",
+    "fee": 150
+   },
+   "requested_time": "2026-12-05T20:00:00",
+   "rounds": 0,
+   "last_offer": null,
+   "agent_paused": 0,
+   "chef_note": "",
+   "ts_offset_min": 75
+  },
+  {
+   "key": "c2",
+   "customer": "u2",
+   "channel": "sim",
+   "state": "awaiting_chef",
+   "cart": [
+    {
+     "item_id": "biryani_chicken",
+     "name": "Chicken Biryani",
+     "qty": 2,
+     "unit_price": 500,
+     "add_ons": [
+      {
+       "name": "Raita",
+       "price": 0
+      }
+     ]
+    }
+   ],
+   "agreed_total": 1150,
+   "floor_total": 1150,
+   "delivery": {
+    "mode": "delivery",
+    "area": "Gulshan",
+    "address": "Gulshan block 6",
+    "fee": 150
+   },
+   "requested_time": "2026-12-05T20:00:00",
+   "rounds": 1,
+   "last_offer": 450,
+   "agent_paused": 0,
+   "chef_note": "",
+   "ts_offset_min": 50
+  },
+  {
+   "key": "c3",
+   "customer": "u3",
+   "channel": "sim",
+   "state": "negotiating",
+   "cart": [],
+   "agreed_total": 0,
+   "floor_total": 0,
+   "delivery": {},
+   "requested_time": null,
+   "rounds": 1,
+   "last_offer": 333,
+   "agent_paused": 0,
+   "chef_note": "",
+   "ts_offset_min": 25
+  }
+ ],
+ "messages": [
+  {
+   "conv": "c1",
+   "direction": "in",
+   "text": "Assalam o alaikum, daal chawal hai aaj?",
+   "state_after": "new",
+   "reason": null,
+   "source": "sim",
+   "ts_offset_min": 51
+  },
+  {
+   "conv": "c1",
+   "direction": "out",
+   "text": "Daal Chawal Rs 300 hai, 20 min mein ready. Kitne chahiye? - Amna's Kitchen",
+   "state_after": "asking",
+   "reason": "heuristic",
+   "source": "fallback (RuntimeError: LLM disabled for the snapshot)",
+   "ts_offset_min": 48
+  },
+  {
+   "conv": "c1",
+   "direction": "in",
+   "text": "3 plate daal chawal chahiye, Johar deliver kar dein",
+   "state_after": "asking",
+   "reason": null,
+   "source": "sim",
+   "ts_offset_min": 45
+  },
+  {
+   "conv": "c1",
+   "direction": "out",
+   "text": "Theek hai, note kar liya.\nKitne baje chahiye?",
+   "state_after": "collecting_details",
+   "reason": "heuristic | guards: missing:time",
+   "source": "fallback (RuntimeError: LLM disabled for the snapshot)",
+   "ts_offset_min": 42
+  },
+  {
+   "conv": "c1",
+   "direction": "in",
+   "text": "8 baje chahiye, pickup nahi karna, delivery hi karein",
+   "state_after": "collecting_details",
+   "reason": null,
+   "source": "sim",
+   "ts_offset_min": 39
+  },
+  {
+   "conv": "c1",
+   "direction": "out",
+   "text": "Perfect! Chef se confirm karwa deti hoon, 2 minute dein.",
+   "state_after": "awaiting_chef",
+   "reason": "heuristic",
+   "source": "fallback (RuntimeError: LLM disabled for the snapshot)",
+   "ts_offset_min": 36
+  },
+  {
+   "conv": "c1",
+   "direction": "in",
+   "text": "Naam Sara hai, Johar block 13, Gulistan-e-Johar",
+   "state_after": "awaiting_chef",
+   "reason": null,
+   "source": "sim",
+   "ts_offset_min": 33
+  },
+  {
+   "conv": "c1",
+   "direction": "out",
+   "text": "Chef order dekh rahi hain, 2 min mein confirm karti hoon.",
+   "state_after": "awaiting_chef",
+   "reason": "hold",
+   "source": "rule",
+   "ts_offset_min": 30
+  },
+  {
+   "conv": "c1",
+   "direction": "out",
+   "text": "Order confirmed ✅ 3 x Daal Chawal, total Rs 1050. 40 min mein ready, 6:10 PM tak pohanch jayega. - Amna's Kitchen",
+   "state_after": "confirmed",
+   "reason": "chef confirm",
+   "source": "chef",
+   "ts_offset_min": 27
+  },
+  {
+   "conv": "c2",
+   "direction": "in",
+   "text": "biryani kitne ki hai? 2 plate chahiye, 900 mein do do",
+   "state_after": "new",
+   "reason": null,
+   "source": "sim",
+   "ts_offset_min": 24
+  },
+  {
+   "conv": "c2",
+   "direction": "out",
+   "text": "2 plates 1100. 900 mushkil, Raita free + 1000?\nChicken Biryani Rs 500 se kam nahi ho sakti, lekin Raita free kar deti hoon.",
+   "state_after": "negotiating",
+   "reason": "lowball | guards: floor",
+   "source": "llm",
+   "ts_offset_min": 21
+  },
+  {
+   "conv": "c2",
+   "direction": "in",
+   "text": "theek hai, Gulshan block 6, 8 baje",
+   "state_after": "negotiating",
+   "reason": null,
+   "source": "sim",
+   "ts_offset_min": 18
+  },
+  {
+   "conv": "c2",
+   "direction": "out",
+   "text": "Done! Aapka naam?",
+   "state_after": "collecting_details",
+   "reason": "details",
+   "source": "llm",
+   "ts_offset_min": 15
+  },
+  {
+   "conv": "c2",
+   "direction": "in",
+   "text": "Ali",
+   "state_after": "collecting_details",
+   "reason": null,
+   "source": "sim",
+   "ts_offset_min": 12
+  },
+  {
+   "conv": "c2",
+   "direction": "out",
+   "text": "Perfect! Chef se confirm karwa deti hoon, 2 minute dein.",
+   "state_after": "awaiting_chef",
+   "reason": "complete",
+   "source": "llm",
+   "ts_offset_min": 9
+  },
+  {
+   "conv": "c3",
+   "direction": "in",
+   "text": "haleem hai aaj? 3 portion 1000 mein",
+   "state_after": "new",
+   "reason": null,
+   "source": "sim",
+   "ts_offset_min": 6
+  },
+  {
+   "conv": "c3",
+   "direction": "out",
+   "text": "3 x Haleem ki price dekh leti hoon. - Amna's Kitchen\nHaleem aaj available nahi hai.",
+   "state_after": "negotiating",
+   "reason": "heuristic | guards: unavailable",
+   "source": "fallback (RuntimeError: LLM disabled for the snapshot)",
+   "ts_offset_min": 3
+  }
+ ],
+ "orders": [
+  {
+   "key": "o1",
+   "conv": "c1",
+   "customer": "u1",
+   "items": [
+    {
+     "item_id": "daal_chawal",
+     "name": "Daal Chawal",
+     "qty": 3,
+     "unit_price": 300,
+     "add_ons": []
+    }
+   ],
+   "total": 1050,
+   "floor_total": 960,
+   "status": "confirmed",
+   "eta_minutes": 40,
+   "ready_at": "2026-12-05 18:10",
+   "decision_note": "",
+   "ts_offset_min": 40,
+   "decided_offset_min": 35
+  },
+  {
+   "key": "o2",
+   "conv": "c2",
+   "customer": "u2",
+   "items": [
+    {
+     "item_id": "biryani_chicken",
+     "name": "Chicken Biryani",
+     "qty": 2,
+     "unit_price": 500,
+     "add_ons": [
+      {
+       "name": "Raita",
+       "price": 0
+      }
+     ]
+    }
+   ],
+   "total": 1150,
+   "floor_total": 1150,
+   "status": "awaiting_chef",
+   "eta_minutes": null,
+   "ready_at": null,
+   "decision_note": "",
+   "ts_offset_min": 20,
+   "decided_offset_min": null
+  }
+ ],
+ "audit": [
+  {
+   "agent": "customer_agent",
+   "action": "reply",
+   "target_type": "conversation",
+   "target_id": 1,
+   "reason": "new -> asking; fallback (RuntimeError: LLM disabled for the snapshot); heuristic",
+   "ts_offset_min": 26
+  },
+  {
+   "agent": "customer_agent",
+   "action": "reply",
+   "target_type": "conversation",
+   "target_id": 1,
+   "reason": "asking -> collecting_details; fallback (RuntimeError: LLM disabled for the snapshot); heuristic | guards: missing:time",
+   "ts_offset_min": 24
+  },
+  {
+   "agent": "guard",
+   "action": "enforce",
+   "target_type": "conversation",
+   "target_id": 1,
+   "reason": "missing:time",
+   "ts_offset_min": 22
+  },
+  {
+   "agent": "customer_agent",
+   "action": "handoff",
+   "target_type": "order",
+   "target_id": 1,
+   "reason": "total 1050 (floor 960); heuristic",
+   "ts_offset_min": 20
+  },
+  {
+   "agent": "customer_agent",
+   "action": "reply",
+   "target_type": "conversation",
+   "target_id": 1,
+   "reason": "collecting_details -> awaiting_chef; fallback (RuntimeError: LLM disabled for the snapshot); heuristic",
+   "ts_offset_min": 18
+  },
+  {
+   "agent": "chef",
+   "action": "confirm",
+   "target_type": "order",
+   "target_id": 1,
+   "reason": "eta 40",
+   "ts_offset_min": 16
+  },
+  {
+   "agent": "customer_agent",
+   "action": "reply",
+   "target_type": "conversation",
+   "target_id": 2,
+   "reason": "new -> negotiating; llm; lowball | guards: floor",
+   "ts_offset_min": 14
+  },
+  {
+   "agent": "guard",
+   "action": "enforce",
+   "target_type": "conversation",
+   "target_id": 2,
+   "reason": "floor",
+   "ts_offset_min": 12
+  },
+  {
+   "agent": "customer_agent",
+   "action": "reply",
+   "target_type": "conversation",
+   "target_id": 2,
+   "reason": "negotiating -> collecting_details; llm; details",
+   "ts_offset_min": 10
+  },
+  {
+   "agent": "customer_agent",
+   "action": "handoff",
+   "target_type": "order",
+   "target_id": 2,
+   "reason": "total 1150 (floor 1150); complete",
+   "ts_offset_min": 8
+  },
+  {
+   "agent": "customer_agent",
+   "action": "reply",
+   "target_type": "conversation",
+   "target_id": 2,
+   "reason": "collecting_details -> awaiting_chef; llm; complete",
+   "ts_offset_min": 6
+  },
+  {
+   "agent": "customer_agent",
+   "action": "reply",
+   "target_type": "conversation",
+   "target_id": 3,
+   "reason": "new -> negotiating; fallback (RuntimeError: LLM disabled for the snapshot); heuristic | guards: unavailable",
+   "ts_offset_min": 4
+  },
+  {
+   "agent": "guard",
+   "action": "enforce",
+   "target_type": "conversation",
+   "target_id": 3,
+   "reason": "unavailable",
+   "ts_offset_min": 2
+  }
+ ]
+}
