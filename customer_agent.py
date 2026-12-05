@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 import agents
+from agent_strings import S
 from store import Store
 
 HERE = Path(__file__).resolve().parent
@@ -186,7 +187,8 @@ def apply_guards(store: Store, conv: dict, proposal: dict, now: datetime | None 
     rules = _rules(store)
     p = dict(proposal)
     reasons: list[str] = []
-    notes: list[str] = []  # Roman Urdu lines appended to the reply when a guard changed something
+    T = S(rules)
+    notes: list[str] = []  # fixed lines (per shop language) appended to the reply when a guard changed something
 
     # 1. scam / harassment -> blocked, no reply
     hit = _is_scam(inbound_text, rules)
@@ -203,7 +205,7 @@ def apply_guards(store: Store, conv: dict, proposal: dict, now: datetime | None 
             continue
         if not item["available_today"]:
             reasons.append("unavailable")
-            notes.append(f"{item['name']} aaj available nahi hai.")
+            notes.append(T["unavailable"].format(item=item["name"]))
             continue
         floor = _effective_floor(item, rules)
         price = line.get("unit_price")
@@ -216,8 +218,8 @@ def apply_guards(store: Store, conv: dict, proposal: dict, now: datetime | None 
             sweet = ""
             if rules.get("negotiation.allow_free_addon_as_sweetener") and item["add_ons"] \
                     and rules.get("negotiation.style") == "bundle_first":
-                sweet = f", lekin {item['add_ons'][0]['name']} free kar deti hoon"
-            notes.append(f"{item['name']} Rs {floor} se kam nahi ho sakti{sweet}.")
+                sweet = T["sweet"].format(addon=item["add_ons"][0]["name"])
+            notes.append(T["floor"].format(item=item["name"], floor=floor, sweet=sweet))
             price = floor
         if price > int(item["price"]):
             price = int(item["price"])
@@ -226,9 +228,9 @@ def apply_guards(store: Store, conv: dict, proposal: dict, now: datetime | None 
         if qty > remaining:
             reasons.append("capacity")
             if remaining <= 0:
-                notes.append(f"{item['name']} aaj ke liye full ho gayi, kal ke liye note kar sakti hoon.")
+                notes.append(T["full_today"].format(item=item["name"]))
                 continue
-            notes.append(f"Aaj sirf {remaining} {item['name']} ban sakti hain, {remaining} kar deti hoon.")
+            notes.append(T["capacity"].format(remaining=remaining, item=item["name"]))
             qty = remaining
         add_ons = []
         for a in line.get("add_ons", []):
@@ -250,18 +252,26 @@ def apply_guards(store: Store, conv: dict, proposal: dict, now: datetime | None 
     # 3. delivery area
     delivery = dict(p.get("delivery") or {})
     areas = rules.get("delivery.areas", {})
-    if delivery.get("mode") == "delivery":
-        area = _match_area(delivery.get("area") or delivery.get("address") or "", areas) if areas else None
+    if delivery.get("mode") == "delivery" and not areas:
+        # this shop does not deliver at all
+        reasons.append("area")
+        notes.append(T["pickup_only"])
+        if rules.get("delivery.pickup_allowed", True):
+            delivery = {"mode": "pickup", "area": None, "address": None, "fee": 0}
+        else:
+            delivery["mode"] = None
+    elif delivery.get("mode") == "delivery":
+        area = _match_area(delivery.get("area") or delivery.get("address") or "", areas)
         if area:
             delivery["area"], delivery["fee"] = area, int(areas[area])
         elif delivery.get("area") or delivery.get("address"):
             reasons.append("area")
             bad = delivery.get("area") or delivery.get("address")
             if rules.get("delivery.pickup_allowed", True):
-                notes.append(f"{bad} mein delivery nahi hoti, pickup ho sakta hai. Areas: {', '.join(areas)}.")
+                notes.append(T["area_pickup"].format(bad=bad, areas=", ".join(areas)))
                 delivery = {"mode": "pickup", "area": None, "address": None, "fee": 0}
             else:
-                notes.append(f"{bad} mein delivery nahi hoti. Areas: {', '.join(areas)}.")
+                notes.append(T["area_none"].format(bad=bad, areas=", ".join(areas)))
                 delivery["mode"] = None
     elif delivery.get("mode") == "pickup":
         delivery["fee"] = 0
@@ -274,7 +284,7 @@ def apply_guards(store: Store, conv: dict, proposal: dict, now: datetime | None 
         earliest += timedelta(minutes=(-earliest.minute) % 5)
         if req < earliest:
             reasons.append("time")
-            notes.append(f"{_fmt_time(req)} mushkil hai, {_fmt_time(earliest)} tak ready ho sakta hai.")
+            notes.append(T["time_too_soon"].format(req=_fmt_time(req), earliest=_fmt_time(earliest)))
             req = earliest
         open_h, close_h = _hours(rules)
         if not (open_h <= req.hour < close_h):
@@ -282,7 +292,7 @@ def apply_guards(store: Store, conv: dict, proposal: dict, now: datetime | None 
             nxt = req.replace(hour=open_h, minute=0)
             if req.hour >= close_h:
                 nxt += timedelta(days=1)
-            notes.append(rules.get("chat.outside_hours_message", "") + f" Earliest {_fmt_time(nxt)}.")
+            notes.append((rules.get("chat.outside_hours_message", "") + " " + T["earliest"].format(t=_fmt_time(nxt))).strip())
             req = nxt
     p["requested_time"] = req.isoformat() if req else None
 
@@ -294,7 +304,7 @@ def apply_guards(store: Store, conv: dict, proposal: dict, now: datetime | None 
     p["rounds"] = rounds
     if rounds >= int(rules.get("negotiation.max_rounds", 3)) and p["next_state"] == "negotiating":
         reasons.append("max_rounds")
-        notes.append("Chef se pooch leti hoon aapki offer ke baare mein.")
+        notes.append(T["ask_chef_offer"])
         p["next_state"] = "ready_for_chef"
 
     # 6. ready_for_chef requirements
@@ -312,8 +322,7 @@ def apply_guards(store: Store, conv: dict, proposal: dict, now: datetime | None 
         if missing:
             p["next_state"] = "collecting_details" if cart else "building_cart"
             reasons.append("missing:" + ",".join(missing))
-            asks = {"items": "Kya order karna chahenge?", "delivery": "Delivery kis area mein chahiye ya pickup?",
-                    "time": "Kitne baje chahiye?", "name": "Aapka naam?"}
+            asks = {"items": T["ask_items"], "delivery": T["ask_delivery"], "time": T["ask_time"], "name": T["ask_name"]}
             ask_line = " ".join(asks[m] for m in missing)
             if ask_line.split("?")[0].lower() not in p["reply"].lower():
                 notes.append(ask_line)
@@ -372,6 +381,7 @@ def heuristic_turn(store: Store, conv: dict, text: str, rules: dict) -> dict:
     else:
         qty = next((n for n in nums if 1 <= n <= 50 and n not in time_nums and n != offer), None)
     sig = _signature(rules)
+    T = S(rules)
     areas = rules.get("delivery.areas", {})
     area = _match_area(text, areas)
     wants_delivery = any(k in low for k in ("deliver", "delivery", "bhej", "pohncha", "ghar"))
@@ -397,14 +407,14 @@ def heuristic_turn(store: Store, conv: dict, text: str, rules: dict) -> dict:
     if items and asks_price and not offer and (qty is None or qty == 1):
         it = items[0]
         if not it["available_today"]:
-            p["reply"] = f"{it['name']} aaj available nahi hai. {sig}"
+            p["reply"] = f"{T['unavailable'].format(item=it['name'])} {sig}"
         else:
-            p["reply"] = f"{it['name']} Rs {it['price']} hai, {it['prep_minutes']} min mein ready. Kitne chahiye? {sig}"
+            p["reply"] = f"{T['item_price'].format(item=it['name'], price=it['price'], prep=it['prep_minutes'])} {sig}"
         p["next_state"] = "asking"
         return p
     if items and any(k in low for k in ("ingredient", "kya hai", "kaise", "spicy", "masala", "allerg")) and not qty:
         it = items[0]
-        p["reply"] = f"{it['name']}: {', '.join(it['ingredients']) or it['description']}. {sig}"
+        p["reply"] = f"{T['item_ingredients'].format(item=it['name'], ingredients=', '.join(it['ingredients']) or it['description'])} {sig}"
         p["next_state"] = "asking"
         return p
 
@@ -422,45 +432,45 @@ def heuristic_turn(store: Store, conv: dict, text: str, rules: dict) -> dict:
         p["offer_price"] = unit_offer if unit_offer and unit_offer < it["price"] else None
         if p["offer_price"]:
             p["next_state"] = "negotiating"
-            p["reply"] = f"{q} x {it['name']} ki price dekh leti hoon. {sig}"
+            p["reply"] = f"{T['price_check'].format(q=q, item=it['name'])} {sig}"
         elif details_given:
             p["next_state"] = "ready_for_chef"
-            p["reply"] = "Theek hai, note kar liya."
+            p["reply"] = T["noted"]
         else:
             p["next_state"] = "collecting_details"
-            p["reply"] = f"{q} x {it['name']} note kar liya (Rs {it['price']} each). Delivery kahan chahiye aur kitne baje? {sig}"
+            p["reply"] = f"{T['noted_qty'].format(q=q, item=it['name'], price=it['price'])} {sig}"
         return p
 
     if cart and details_given:
         p["next_state"] = "ready_for_chef"
-        p["reply"] = "Theek hai, note kar liya."
+        p["reply"] = T["noted"]
         return p
     name_m = re.search(r"(?:naam|name)\s+([A-Za-z]+)", text, re.I)
     if cart and name_m:
         p["customer_name"] = name_m.group(1).title()
         p["next_state"] = "ready_for_chef"
-        p["reply"] = f"Shukriya {p['customer_name']}!"
+        p["reply"] = T["thanks"].format(name=p["customer_name"])
         return p
     if state in ("collecting_details", "negotiating") and cart and not nums and 0 < len(text.split()) <= 3 \
             and not any(k in low for k in ("theek", "ok", "haan", "nahi")):
         p["customer_name"] = text.strip().title()
         p["next_state"] = "ready_for_chef"
-        p["reply"] = f"Shukriya {p['customer_name']}!"
+        p["reply"] = T["thanks"].format(name=p["customer_name"])
         return p
     if cart and any(k in low for k in ("theek", "ok", "haan", "done", "chalega")):
         p["next_state"] = "ready_for_chef"
-        p["reply"] = "Great!"
+        p["reply"] = T["great"]
         return p
     names = ", ".join(f"{i['name']} (Rs {i['price']})" for i in store.menu_items(available_only=True)[:6])
-    greet = rules.get("chat.greeting") or "Assalam o alaikum!"
-    opener = greet if state == "new" else "Ji!"
+    greet = rules.get("chat.greeting") or T["default_greeting"]
+    opener = greet if state == "new" else T["default_opener"]
     hist = store.customer_history(conv.get("phone", "")) if hasattr(store, "customer_history") else {}
     if state == "new" and hist.get("last"):
         usual = ", ".join(f"{l.get('qty', 1)} x {l.get('name') or l.get('item_id')}" for l in hist["last"]["items"])
         cname = conv.get("name") if conv.get("name") != conv.get("phone") else ""
-        p["reply"] = f"Welcome back{' ' + cname if cname else ''}! 😊 Pichli baar {usual} liya tha, wohi dobara? Aaj ka menu: {names}. {sig}"
+        p["reply"] = f"{T['welcome_back'].format(name=' ' + cname if cname else '', usual=usual, menu=names)} {sig}"
     else:
-        p["reply"] = f"{opener} Aaj ka menu: {names}. {sig}"
+        p["reply"] = f"{T['menu_opener'].format(opener=opener, menu=names)} {sig}"
     p["next_state"] = "browsing" if not cart else state
     return p
 
@@ -508,11 +518,12 @@ def handle_inbound(store: Store, phone: str, name: str | None, text: str, channe
         result.update(reason="chef has taken over this chat", source="paused")
         return result
     if conv["state"] == "awaiting_chef":
-        result.update(reply=HOLD_MESSAGE, reason="order with chef")
-        store.add_message(cid, "out", HOLD_MESSAGE, state_after="awaiting_chef", reason="hold", source="rule")
+        hold = S(rules)["hold"]
+        result.update(reply=hold, reason="order with chef")
+        store.add_message(cid, "out", hold, state_after="awaiting_chef", reason="hold", source="rule")
         return result
     if not text:
-        reply = f"Ji? Kya order karna chahenge? {_signature(rules)}"
+        reply = f"{S(rules)['empty_prompt']} {_signature(rules)}"
         store.add_message(cid, "out", reply, state_after=conv["state"], reason="empty", source="rule")
         result.update(reply=reply, reason="empty message")
         return result
@@ -542,7 +553,7 @@ def handle_inbound(store: Store, phone: str, name: str | None, text: str, channe
         conv["name"] = p["customer_name"]
     agreed, floor = _cart_totals(p["cart"], p["delivery"], store, rules)
     new_state = p["next_state"]
-    reply = p["reply"] or f"Ji, batayein? {_signature(rules)}"
+    reply = p["reply"] or f"{S(rules)['fallback_prompt']} {_signature(rules)}"
     reason = p.get("reason") or ""
     if guards:
         reason = (reason + " | guards: " + ", ".join(guards)).strip(" |")
@@ -553,7 +564,10 @@ def handle_inbound(store: Store, phone: str, name: str | None, text: str, channe
         for line in p["cart"]:
             store.adjust_sold(line["item_id"], line["qty"])
         new_state = "awaiting_chef"
-        reply = HANDOFF_MESSAGE
+        reply = S(rules)["handoff"]
+        if guards and "\n" in (p.get("reply") or ""):
+            # keep what the guards changed (pickup only, floor, capacity...) in front of the handoff line
+            reply = p["reply"].split("\n", 1)[1].strip() + " " + reply
         store.audit("customer_agent", "handoff", "order", order_id, f"total {agreed} (floor {floor}); {reason}")
 
     store.update_conversation(cid, state=new_state, cart=p["cart"], delivery=p["delivery"],
@@ -576,6 +590,7 @@ def chef_decide(store: Store, order_id: int, decision: str, eta_minutes: int | N
         raise ValueError(f"order {order_id} not found")
     rules = _rules(store)
     sig = _signature(rules)
+    T = S(rules)
     conv = store.conversation(order["conversation_id"])
     now = now_fn()
     items = ", ".join(f"{l['qty']} x {l.get('name') or l['item_id']}" for l in order["items"])
@@ -585,22 +600,22 @@ def chef_decide(store: Store, order_id: int, decision: str, eta_minutes: int | N
         store.update_order(order_id, status="confirmed", eta_minutes=eta, ready_at=ready.strftime("%Y-%m-%d %H:%M"),
                            decided_at=now.isoformat(timespec="seconds"), decision_note=note)
         store.update_conversation(conv["id"], state="confirmed", chef_note=note)
-        msg = (f"Order confirmed ✅ {items}, total Rs {order['total']}. {eta} min mein ready, "
-               f"{_fmt_time(ready)} tak pohanch jayega. {note} {sig}").replace("  ", " ").strip()
+        msg = (T["confirm"].format(items=items, total=order["total"], eta=eta, time=_fmt_time(ready), note=note)
+               + f" {sig}").replace("  ", " ").strip()
         state = "confirmed"
     elif decision == "counter":
         store.update_order(order_id, status="countered", decided_at=now.isoformat(), decision_note=note)
         store.update_conversation(conv["id"], state="negotiating", rounds=0, chef_note=note)
         for l in order["items"]:
             store.adjust_sold(l["item_id"], -int(l["qty"]))
-        msg = f"Chef ne dekha: {note or 'thori si tabdeeli hai'}. Theek hai? {sig}"
+        msg = f"{T['counter'].format(note=note or T['counter_default_note'])} {sig}"
         state = "negotiating"
     elif decision == "reject":
         store.update_order(order_id, status="rejected", decided_at=now.isoformat(), decision_note=note)
         store.update_conversation(conv["id"], state="rejected", chef_note=note)
         for l in order["items"]:
             store.adjust_sold(l["item_id"], -int(l["qty"]))
-        msg = f"Maazrat, aaj yeh order nahi le sakte. {note} Agli baar zaroor! {sig}".replace("  ", " ")
+        msg = f"{T['reject'].format(note=note)} {sig}".replace("  ", " ")
         state = "rejected"
     else:
         raise ValueError("decision must be confirm, counter or reject")
