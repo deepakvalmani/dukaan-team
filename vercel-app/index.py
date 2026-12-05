@@ -50,10 +50,12 @@ def create_app(mstore: MongoStore | None = None) -> FastAPI:
             return RedirectResponse(exc.headers["Location"], status_code=303)
         return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=exc.headers)
 
+    import routes_api
     import routes_pages
     import routes_public
     import routes_setup
     app.include_router(routes_public.router)
+    app.include_router(routes_api.router)
     app.include_router(routes_setup.router)
     app.include_router(routes_pages.router)
     return app

@@ -10,6 +10,7 @@ import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 import auth  # noqa: E402
+import customer_agent  # noqa: E402
 import shops  # noqa: E402
 from mongo_store import MongoStore  # noqa: E402
 
@@ -34,6 +35,23 @@ def shop(mstore):
     return st
 
 
+NOW = datetime(2026, 12, 5, 17, 30)
+
+
+@pytest.fixture
+def frozen_now(monkeypatch):
+    monkeypatch.setattr(customer_agent, "now_fn", lambda: NOW)
+    monkeypatch.setattr(auth, "FROZEN_NOW", NOW)
+    return NOW
+
+
+@pytest.fixture
+def no_llm(monkeypatch):
+    def boom(*a, **k):
+        raise RuntimeError("LLM failed after 3 attempts: RESOURCE_EXHAUSTED")
+    monkeypatch.setattr(customer_agent.agents, "llm_json", boom)
+
+
 @pytest.fixture
 def client(mstore):
     from index import create_app
@@ -53,7 +71,7 @@ def login_as(client: TestClient, mstore: MongoStore, with_shop: bool = True, nam
     if with_shop:
         shop = shops.create_shop(mstore, uid, "Test Kitchen", city="Karachi")
         mstore.db.shops.update_one({"slug": shop["slug"]}, {"$set": {"setup_done": True}})
-        mstore.for_shop(shop["_id"]).load_menu(APP / "demo" / "menu.json")
+        mstore.for_shop(shop["_id"]).load_menu(APP / "tests" / "fixtures" / "menu_small.json")
     token = auth.create_session(mstore, uid, datetime.utcnow())
     client.cookies.set("kc_session", token)
     return token

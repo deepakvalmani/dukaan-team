@@ -5,8 +5,10 @@ from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse
 
 import auth
+import config
 from agents import llm_available
 from mongo_store import ShopStore
+from strings_ui import UI
 
 router = APIRouter()
 
@@ -29,7 +31,8 @@ def page_context(request: Request, st: ShopStore, nav: str, **extra) -> dict:
         {"value": counts.get("conversations", 0), "label": "Chats", "hint": f"{counts.get('auto_replies', 0)} replies sent for you", "color": "#1f4f8a"},
     ]
     ctx = {"shop": shop, "user": user, "nav": nav, "pills": pills, "kpis": kpis, "awaiting": awaiting,
-           "counts": counts, "report": report, "csrf": auth.csrf_token(auth.session_token(request)), "rules": st.all_rules()}
+           "counts": counts, "report": report, "csrf": auth.csrf_token(auth.session_token(request)), "rules": st.all_rules(),
+           "ui": UI, "public_link": f"{config.BASE_URL}/c/{shop['slug']}", "base_url": config.BASE_URL}
     ctx.update(extra)
     return ctx
 
@@ -45,4 +48,9 @@ def render(request: Request, template: str, nav: str, **extra):
 
 @router.get("/app")
 def orders_page(request: Request):
-    return render(request, "orders.html", "orders")
+    return render(request, "app/orders.html", "orders")
+
+
+@router.get("/app/chat")
+def chat_page(request: Request):
+    return render(request, "app/chat.html", "chat")

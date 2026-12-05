@@ -160,8 +160,13 @@ def current_shop(request: Request, user: dict) -> dict:
     return shop
 
 
+FROZEN_NOW: datetime | None = None  # tests pin the agent clock here
+
+
 def shop_now(shop: dict) -> datetime:
     """Naive local time in the shop's timezone (the agent's clock)."""
+    if FROZEN_NOW is not None:
+        return FROZEN_NOW
     tz = ZoneInfo(shop.get("timezone") or "Asia/Karachi")
     return datetime.now(tz).replace(tzinfo=None)
 
