@@ -1,11 +1,13 @@
 """Session-bound JSON API used by the app pages. Every route resolves the chef's shop first."""
 from __future__ import annotations
 
+from bson import ObjectId
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 import auth
 import customer_agent as agent
+import wizard
 from agents import llm_available
 from mongo_store import ShopStore
 
@@ -137,6 +139,174 @@ def pause(request: Request, body: PauseIn):
     if not st.conversation(body.conversation_id):
         raise HTTPException(404, "no such conversation")
     st.set_paused(body.conversation_id, body.paused)
+    return {"ok": True}
+
+
+# ---------- menu & rules ----------
+class ItemIn(BaseModel):
+    item_id: str | None = None
+    name: str
+    price: int
+    floor_price: int
+    prep_minutes: int = 30
+    daily_capacity: int = 20
+    available_today: bool = True
+    description: str = ""
+    csrf: str | None = None
+
+
+class DetailsIn(BaseModel):
+    item_id: str
+    ingredients: list[str] = []
+    allergens: list[str] = []
+    add_ons: list[dict] = []
+    portions: list[str] = []
+    description: str | None = None
+    csrf: str | None = None
+
+
+class AvailIn(BaseModel):
+    item_id: str
+    available: bool
+    csrf: str | None = None
+
+
+class ItemRef(BaseModel):
+    item_id: str
+    csrf: str | None = None
+
+
+class RulesIn(BaseModel):
+    rules: dict
+    csrf: str | None = None
+
+
+class ProfileIn(BaseModel):
+    model_config = {"populate_by_name": True}
+    shop_name: str = Field(alias="shop.name")
+    signature: str = Field(alias="chat.signature")
+    greeting: str = Field(alias="chat.greeting")
+    tone: str = Field("warm", alias="chat.tone")
+    language: str = Field("roman_urdu", alias="chat.language")
+    templates: list[str] = Field([], alias="chat.templates")
+    csrf: str | None = None
+
+
+ALLOWED_RULES = {"negotiation.style", "negotiation.max_discount_pct", "negotiation.max_rounds",
+                 "negotiation.allow_free_addon_as_sweetener", "kitchen.hours", "kitchen.buffer_minutes",
+                 "kitchen.max_parallel_orders", "delivery.areas", "delivery.pickup_allowed",
+                 "chat.outside_hours_message"}
+
+
+@router.post("/menu/item")
+def menu_item(request: Request, body: ItemIn):
+    st = guard(request, body.csrf)
+    row = {"name": body.name.strip(), "price": body.price, "floor_price": body.floor_price,
+           "prep_minutes": body.prep_minutes, "daily_capacity": body.daily_capacity}
+    errors = wizard.validate_items([row])
+    if errors:
+        raise HTTPException(400, "; ".join(errors))
+    iid = body.item_id or wizard.slug(body.name)
+    existing = st.menu_item(iid)
+    if body.item_id and not existing:
+        raise HTTPException(404, "no such item")
+    item = dict(existing or {})
+    item.update({"id": iid, "name": row["name"], "price": body.price, "floor_price": body.floor_price,
+                 "prep_minutes": body.prep_minutes, "daily_capacity": body.daily_capacity,
+                 "available_today": body.available_today, "description": body.description.strip()})
+    st.upsert_menu_item(item)
+    st.audit("chef", "edit_menu", "menu_item", 0, f"{iid} price {body.price} floor {body.floor_price}" + ("" if existing else " (new)"))
+    return {"ok": True, "item_id": iid}
+
+
+@router.post("/menu/details")
+def menu_details(request: Request, body: DetailsIn):
+    st = guard(request, body.csrf)
+    item = st.menu_item(body.item_id)
+    if not item:
+        raise HTTPException(404, "no such item")
+    add_ons = []
+    for a in body.add_ons:
+        name = str(a.get("name") or "").strip()
+        if not name:
+            continue
+        try:
+            price = int(a.get("price") or 0)
+        except (TypeError, ValueError):
+            raise HTTPException(400, f"add-on {name}: price must be a number")
+        if price < 0:
+            raise HTTPException(400, f"add-on {name}: price cannot be negative")
+        add_ons.append({"name": name, "price": price})
+    item.update({"ingredients": [s.strip() for s in body.ingredients if s.strip()],
+                 "allergens": [s.strip() for s in body.allergens if s.strip()],
+                 "portions": [s.strip() for s in body.portions if s.strip()], "add_ons": add_ons})
+    if body.description is not None:
+        item["description"] = body.description.strip()
+    st.upsert_menu_item(item)
+    st.audit("chef", "edit_menu", "menu_item", 0, f"{body.item_id} details")
+    return {"ok": True}
+
+
+@router.post("/menu/available")
+def menu_available(request: Request, body: AvailIn):
+    st = guard(request, body.csrf)
+    if not st.menu_item(body.item_id):
+        raise HTTPException(404, "no such item")
+    st.set_available(body.item_id, body.available)
+    return {"ok": True}
+
+
+@router.post("/menu/delete")
+def menu_delete(request: Request, body: ItemRef):
+    st = guard(request, body.csrf)
+    if not st.delete_menu_item(body.item_id):
+        raise HTTPException(404, "no such item")
+    st.audit("chef", "edit_menu", "menu_item", 0, f"{body.item_id} deleted")
+    return {"ok": True}
+
+
+@router.post("/rules")
+def rules(request: Request, body: RulesIn):
+    st = guard(request, body.csrf)
+    update = {k: v for k, v in body.rules.items() if k in ALLOWED_RULES}
+    if not update:
+        raise HTTPException(400, "nothing to change")
+    merged = {**st.all_rules(), **update}
+    if "delivery.areas" in update:
+        areas = update["delivery.areas"]
+        if not isinstance(areas, dict):
+            raise HTTPException(400, "delivery areas must be a map of area to fee")
+        errs = wizard.validate_delivery(areas, str(merged.get("kitchen.hours") or "11:00-22:00"))
+        if errs:
+            raise HTTPException(400, "; ".join(errs))
+        update["delivery.areas"] = wizard.clean_areas(areas)
+    errors = wizard.validate_rules(merged)
+    if errors:
+        raise HTTPException(400, "; ".join(errors))
+    for k, v in update.items():
+        st.set_rule(k, v)
+    st.audit("chef", "edit_rules", "rules", 0, ", ".join(update.keys())[:80])
+    return {"ok": True}
+
+
+@router.post("/profile")
+def profile(request: Request, body: ProfileIn):
+    st = guard(request, body.csrf)
+    name = body.shop_name.strip()
+    if not 2 <= len(name) <= 60:
+        raise HTTPException(400, "shop name must be 2 to 60 characters")
+    if not body.signature.strip() or not body.greeting.strip():
+        raise HTTPException(400, "signature and greeting cannot be empty")
+    if body.language not in wizard.LANGS:
+        raise HTTPException(400, "language must be roman_urdu, english or mixed")
+    if body.tone not in wizard.TONES:
+        raise HTTPException(400, "tone must be warm, short or formal")
+    for k, v in {"shop.name": name, "chat.signature": body.signature.strip(), "chat.greeting": body.greeting.strip(),
+                 "chat.tone": body.tone, "chat.language": body.language,
+                 "chat.templates": [t.strip() for t in body.templates if t.strip()][:12]}.items():
+        st.set_rule(k, v)
+    request.app.state.mstore.db.shops.update_one({"_id": ObjectId(request.state.shop["_id"])}, {"$set": {"name": name}})
+    st.audit("chef", "edit_profile", "shop", 0, "profile and greeting")
     return {"ok": True}
 
 

@@ -138,6 +138,10 @@ class ShopStore:
                                       {"$set": {"available_today": bool(available)}})
         self.audit("chef", "edit_menu", "menu_item", 0, f"{item_id} {'back on' if available else 'sold out'}")
 
+    def delete_menu_item(self, item_id: str) -> bool:
+        res = self.db.menu_items.delete_one({"shop_id": self.shop_id, "item_id": item_id})
+        return res.deleted_count > 0
+
     def adjust_sold(self, item_id: str, delta: int) -> None:
         key = {"shop_id": self.shop_id, "item_id": item_id}
         r = self.db.menu_items.find_one(key, {"sold_today": 1})

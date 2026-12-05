@@ -195,7 +195,7 @@ async function saveMenu() {
 async function addItem() {
   const name = $("new-name").value.trim(), price = +$("new-price").value, floor = +($("new-floor").value || price);
   if (!name || !price) return toast("Name and price are required");
-  try { await api("/api/menu/add", {name, price, floor_price: floor, prep_minutes: +($("new-prep").value || 30), daily_capacity: +($("new-cap").value || 20), description: $("new-desc").value.trim()}); } catch (e) { return; }
+  try { await api("/api/menu/item", {name, price, floor_price: floor, prep_minutes: +($("new-prep").value || 30), daily_capacity: +($("new-cap").value || 20), description: $("new-desc").value.trim()}); } catch (e) { return; }
   ["new-name", "new-price", "new-floor", "new-desc"].forEach(id => $(id).value = ""); toast("Item added"); menuFilled = false; refresh();
 }
 async function delItem(id, name) { if (!confirm(`Delete ${name} from the menu?`)) return; await api("/api/menu/delete", {item_id: id}); toast("Item deleted"); menuFilled = false; refresh(); }

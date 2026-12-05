@@ -54,3 +54,8 @@ def orders_page(request: Request):
 @router.get("/app/chat")
 def chat_page(request: Request):
     return render(request, "app/chat.html", "chat")
+
+
+@router.get("/app/menu")
+def menu_page(request: Request):
+    return render(request, "app/menu.html", "menu")
