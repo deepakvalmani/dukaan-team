@@ -51,6 +51,31 @@ def elapsed_min(row: dict) -> int:
     return max(0, int((datetime.now() - dt).total_seconds() // 60))
 
 
+def fmt_time(value: Any) -> str:
+    """ISO '2026-12-05T20:00:00' -> '8:00 PM'; 'HH:MM' -> '8:00 PM'; else as-is."""
+    if not value:
+        return ""
+    raw = str(value).strip()
+    for parse in (lambda v: datetime.fromisoformat(v.replace(" ", "T").split("+")[0]),
+                  lambda v: datetime.strptime(v, "%H:%M")):
+        try:
+            dt = parse(raw)
+            return f"{dt.hour % 12 or 12}:{dt.minute:02d} {'PM' if dt.hour >= 12 else 'AM'}"
+        except Exception:
+            continue
+    return raw
+
+
+def hhmm(value: Any) -> str:
+    """'YYYY-MM-DD HH:MM[:SS]' or ISO -> 'HH:MM'; else as-is."""
+    if not value:
+        return "?"
+    raw = str(value).strip().replace("T", " ")
+    if len(raw) >= 16 and raw[4] == "-" and raw[10] == " ":
+        return raw[11:16]
+    return raw
+
+
 def cart_totals(store, cart: list[dict], fee: int = 0) -> tuple[int, int]:
     total = fee
     floor = fee
@@ -119,11 +144,14 @@ def render_card(store, kind: str, row: dict, key: str, await_: bool = False) -> 
     cart = cart_of(row)
     delivery = delivery_of(row)
     conv_id = row.get("conversation_id") if kind == "order" else row.get("id")
-    if not delivery and kind == "order" and conv_id is not None:
+    requested_time = row.get("requested_time")
+    if kind == "order" and conv_id is not None and (not delivery or not requested_time):
         try:
-            delivery = delivery_of(store.conversation(conv_id) or {})
+            conv = store.conversation(conv_id) or {}
+            delivery = delivery or delivery_of(conv)
+            requested_time = requested_time or conv.get("requested_time")
         except Exception:
-            delivery = {}
+            pass
     fee = int(delivery.get("fee", 0) or 0)
     if kind == "order":
         total = int(_get(row, "total", default=0) or 0)
@@ -133,13 +161,14 @@ def render_card(store, kind: str, row: dict, key: str, await_: bool = False) -> 
     where = (delivery.get("mode") or "—").title()
     if delivery.get("area"):
         where += f" · {delivery['area']}"
-    if delivery.get("time"):
-        where += f" · {delivery['time']}"
+    shown_time = fmt_time(requested_time or delivery.get("time"))
+    if shown_time:
+        where += f" · {shown_time}"
     status_bits = ""
     if kind == "order":
         status_bits = chip(row.get("status", ""), "blue")
         if row.get("status") == "confirmed":
-            status_bits += chip(f"ETA {row.get('eta_minutes', '?')} min · ready {row.get('ready_at', '?')}", "green")
+            status_bits += chip(f"ETA {row.get('eta_minutes', '?')} min · ready {hhmm(row.get('ready_at'))}", "green")
     else:
         status_bits = chip(row.get("state", ""), "blue")
     tail = last_message(store, conv_id, row)
@@ -255,7 +284,7 @@ def render_drawer(store, agent) -> None:
             if st.button("Reject", key="btn_reject", use_container_width=True):
                 _decide(store, agent, sel, "reject", note=note)
     elif sel["kind"] == "order":
-        st.info(f"Status: {row.get('status')}" + (f" · ETA {row.get('eta_minutes')} min, ready at {row.get('ready_at')}"
+        st.info(f"Status: {row.get('status')}" + (f" · ETA {row.get('eta_minutes')} min, ready at {hhmm(row.get('ready_at'))}"
                                                   if row.get("status") == "confirmed" else ""))
 
     st.caption("Transcript")
