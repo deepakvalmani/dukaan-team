@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KaamCrew · AI order-taker for home chefs</title>
+<meta name="description" content="KaamCrew answers WhatsApp customers for home chefs: menu, prices, haggling inside your rules, delivery details. You confirm with one tap.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#132B2D; --teal:#1C4042; --amber:#F0A634; --green:#25D366; --bg:#EEF3F1; --muted:#6b7c7d; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:'Plus Jakarta Sans', -apple-system, 'Segoe UI', sans-serif; color:var(--ink); background:var(--bg); line-height:1.5; }
+  a { color:inherit; }
+  .wrap { max-width:1100px; margin:0 auto; padding:0 20px; }
+  header { padding:18px 0; }
+  header .wrap { display:flex; align-items:center; justify-content:space-between; }
+  .brand { display:flex; align-items:center; gap:12px; font-weight:800; font-size:20px; }
+  .logo { width:40px; height:40px; border-radius:12px; background:var(--amber); display:grid; place-items:center; font-weight:800; color:var(--ink); }
+  .btn { display:inline-flex; align-items:center; gap:8px; padding:12px 20px; border-radius:12px; font-weight:700; text-decoration:none; border:1px solid rgba(19,43,45,.14); background:#fff; }
+  .btn.primary { background:var(--green); border:none; color:#0b3d22; box-shadow:0 8px 24px rgba(37,211,102,.3); }
+  .btn.primary:hover { background:#1fbf5b; }
+  .hero { padding:50px 0 30px; display:grid; grid-template-columns:1.1fr 1fr; gap:40px; align-items:center; }
+  .hero h1 { font-size:44px; line-height:1.1; letter-spacing:-1px; margin:0 0 16px; }
+  .hero h1 span { color:#1b6b34; }
+  .hero p { font-size:18px; color:#2b3f41; margin:0 0 24px; }
+  .cta { display:flex; gap:12px; flex-wrap:wrap; }
+  .shot { background:#fff; border-radius:20px; padding:10px; box-shadow:0 24px 60px rgba(19,43,45,.18); border:1px solid rgba(19,43,45,.06); }
+  .shot img { width:100%; border-radius:12px; display:block; }
+  .phone { background:#fff; border-radius:22px; padding:14px; box-shadow:0 10px 30px rgba(19,43,45,.1); max-width:380px; }
+  .phone .top { display:flex; align-items:center; gap:10px; padding-bottom:10px; border-bottom:1px solid #eef3f1; margin-bottom:10px; font-weight:700; font-size:14px; }
+  .phone .top i { width:32px; height:32px; border-radius:50%; background:var(--teal); color:#fff; display:grid; place-items:center; font-style:normal; font-size:13px; }
+  .b { max-width:85%; padding:9px 12px; border-radius:14px; font-size:13.5px; margin:6px 0; }
+  .b.in { background:#F3F6F5; border-bottom-left-radius:4px; }
+  .b.out { background:#DCF8C6; margin-left:auto; border-bottom-right-radius:4px; }
+  .b .why { display:block; font-size:11px; color:var(--muted); margin-top:4px; }
+  .b.sys { background:#FFF4DD; border:1px solid #f6dfae; margin:8px auto; font-size:12.5px; text-align:center; max-width:95%; }
+  section { padding:40px 0; }
+  h2 { font-size:28px; letter-spacing:-.5px; margin:0 0 8px; }
+  .sub { color:var(--muted); margin:0 0 24px; }
+  .grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; }
+  .card { background:#fff; border-radius:18px; padding:20px; border:1px solid rgba(19,43,45,.06); box-shadow:0 1px 3px rgba(19,43,45,.06); }
+  .card .k { font-size:26px; margin-bottom:8px; }
+  .card h3 { margin:0 0 6px; font-size:17px; }
+  .card p { margin:0; color:#2b3f41; font-size:14.5px; }
+  .flow { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; }
+  .node { background:#fff; border-radius:16px; padding:16px; border-top:5px solid var(--amber); }
+  .node b { display:block; font-size:12px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); margin-bottom:4px; }
+  .node:nth-child(2) { border-top-color:#1f4f8a; } .node:nth-child(3) { border-top-color:#2b8a3e; } .node:nth-child(4) { border-top-color:#5b3fa0; }
+  .kpis { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; }
+  .kpi { background:var(--teal); color:#fff; border-radius:16px; padding:18px; }
+  .kpi .n { font-size:32px; font-weight:800; letter-spacing:-1px; }
+  .kpi .l { font-size:13px; opacity:.8; }
+  .embed { background:#fff; border-radius:20px; padding:10px; box-shadow:0 24px 60px rgba(19,43,45,.12); }
+  .embed iframe { width:100%; height:720px; border:0; border-radius:12px; background:#f6f8f7; }
+  footer { padding:30px 0 50px; color:var(--muted); font-size:13px; }
+  footer .wrap { display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+  @media (max-width: 860px) {
+    .hero { grid-template-columns:1fr; padding-top:24px; }
+    .hero h1 { font-size:34px; }
+    .grid, .flow, .kpis { grid-template-columns:1fr 1fr; }
+    .embed iframe { height:560px; }
+  }
+  @media (max-width: 520px) { .grid, .flow, .kpis { grid-template-columns:1fr; } header .btn { display:none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand"><div class="logo">K</div>KaamCrew</div>
+    <a class="btn primary dash" href="#">Open the chef dashboard →</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <h1>Your WhatsApp orders, <span>answered while you cook.</span></h1>
+      <p>KaamCrew is an AI customer agent for home chefs. It answers prices, haggles only inside your rules,
+         collects delivery details, and hands you a complete order. You confirm with one tap. You always have the final say.</p>
+      <div class="cta">
+        <a class="btn primary dash" href="#">Try the live demo</a>
+        <a class="btn" href="#how">How it works</a>
+        <a class="btn" href="https://github.com/deepakvalmani/dukaan-team" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+    <div class="phone">
+      <div class="top"><i>S</i>Sana · 0300-1112222</div>
+      <div class="b in">biryani kitne ki hai? 2 plate chahiye, 900 mein do do</div>
+      <div class="b out">Chicken Biryani Rs 550 per plate hai, 2 plates Rs 1100. 900 mushkil hai, lekin Raita free kar deti hoon aur Rs 1000 mein de sakti hoon. Chalega? – Amna's Kitchen
+        <span class="why">held at your floor price · added a free add-on you allowed</span></div>
+      <div class="b in">theek hai, Gulshan block 6, 8 baje</div>
+      <div class="b out">Perfect! Chef se confirm karwa deti hoon, 2 minute dein.
+        <span class="why">items · area · time · name complete → sent to you</span></div>
+      <div class="b sys">You tap <b>Confirm · 40 min</b> on the dashboard</div>
+      <div class="b out">Order confirmed ✅ 2 x Chicken Biryani, Rs 1150. 40 min mein ready, 8:40 tak pohanch jayega.</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="kpis">
+      <div class="kpi"><div class="n">1 tap</div><div class="l">is all the chef does per order</div></div>
+      <div class="kpi"><div class="n">0</div><div class="l">orders ever below your floor price</div></div>
+      <div class="kpi"><div class="n">~2 min</div><div class="l">of typing saved per reply</div></div>
+      <div class="kpi"><div class="n">24/7</div><div class="l">answers, even with hands in the dough</div></div>
+    </div>
+  </section>
+
+  <section id="how">
+    <h2>How it works</h2>
+    <p class="sub">The agent talks. Your rules are enforced in code, not left to the model. You decide.</p>
+    <div class="flow">
+      <div class="node"><b>Customer</b>asks, haggles, orders on WhatsApp</div>
+      <div class="node"><b>Your assistant</b>menu, prices, add-ons, delivery details, Roman Urdu or English</div>
+      <div class="node"><b>Your rules</b>floor price · daily capacity · kitchen hours · delivery areas · scam guard</div>
+      <div class="node"><b>You</b>confirm · counter · decline, one tap</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Built for a one-person kitchen</h2>
+    <p class="sub">Everything the owner can change, without a developer.</p>
+    <div class="grid">
+      <div class="card"><div class="k">🍛</div><h3>Menu & prices you edit</h3><p>Prices, floor prices, prep time, daily capacity, add-ons, ingredients and allergens. One tap to mark an item sold out.</p></div>
+      <div class="card"><div class="k">🤝</div><h3>Haggling inside your rules</h3><p>Pick firm, flexible or bundle-first. Set a max discount and how many rounds before it asks you.</p></div>
+      <div class="card"><div class="k">🛵</div><h3>Delivery & timing guards</h3><p>Only your areas, only inside kitchen hours, never earlier than prep time plus buffer.</p></div>
+      <div class="card"><div class="k">✋</div><h3>Take over any chat</h3><p>Step in and reply yourself, or send a saved quick reply. Hand back when you're done.</p></div>
+      <div class="card"><div class="k">🧠</div><h3>Remembers regulars</h3><p>Returning customers are greeted by name and offered their usual order.</p></div>
+      <div class="card"><div class="k">📊</div><h3>Day report</h3><p>Revenue, margin protected from lowball offers, top items, and how few taps it took you.</p></div>
+    </div>
+  </section>
+
+  <section id="demo">
+    <h2>The chef dashboard</h2>
+    <p class="sub">Orders board, live WhatsApp simulator, menu & rules editor, activity log.</p>
+    <div class="shot"><img src="dashboard.jpg" alt="KaamCrew chef dashboard: orders board with negotiating, awaiting you, confirmed columns"></div>
+    <p style="margin-top:18px"><a class="btn primary dash" href="#">Open the live dashboard →</a></p>
+    <div class="embed" id="embed" hidden><iframe title="KaamCrew dashboard" loading="lazy"></iframe></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>KaamCrew · built at GDG on Campus @ KSBL, Dec 2026</span>
+    <span>Demo shop: Amna's Kitchen · Gemini + Python</span>
+  </div>
+</footer>
+
+<script>
+  // Set this to your Streamlit Community Cloud URL once deployed.
+  // Pass ?embed=1 to show the dashboard inside this page instead of linking out.
+  const DASHBOARD_URL = "https://YOUR-APP.streamlit.app";
+  const live = !DASHBOARD_URL.includes("YOUR-APP");
+  document.querySelectorAll("a.dash").forEach(a => {
+    a.href = live ? DASHBOARD_URL : "#demo";
+    if (live) { a.target = "_blank"; a.rel = "noopener"; }
+  });
+  if (live && new URLSearchParams(location.search).get("embed") === "1") {
+    const box = document.getElementById("embed");
+    box.hidden = false;
+    box.querySelector("iframe").src = DASHBOARD_URL + "?embed=true";
+  }
+</script>
+</body>
+</html>
