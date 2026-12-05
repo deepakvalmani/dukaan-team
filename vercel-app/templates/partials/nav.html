@@ -1,0 +1,19 @@
+<nav class="kc-nav">
+  <div class="brand"><div class="logo">K</div>KaamCrew</div>
+  {% for key, href, icon, label in [
+      ("orders", "/app", "📋", "Orders"),
+      ("chat", "/app/chat", "💬", "Live chat"),
+      ("menu", "/app/menu", "🍛", "Menu & rules"),
+      ("customers", "/app/customers", "👥", "Customers"),
+      ("activity", "/app/activity", "📊", "Activity"),
+      ("whatsapp", "/app/whatsapp", "🟢", "Connect WhatsApp"),
+      ("settings", "/app/settings", "⚙️", "Settings")] %}
+  <a class="item {{ 'on' if nav == key else '' }}" href="{{ href }}"><span class="ic">{{ icon }}</span>{{ label }}
+    {% if key == "orders" and awaiting %}<span class="cnt">{{ awaiting }}</span>{% endif %}</a>
+  {% endfor %}
+  <div class="me">
+    {% if user and user.picture %}<img src="{{ user.picture }}" alt="" referrerpolicy="no-referrer">{% else %}<div class="av">{{ (user.name if user and user.name else "?")[:1]|upper }}</div>{% endif %}
+    <div><div class="nm">{{ user.name if user else "" }}</div><div class="em">{{ "Demo session" if shop and shop.demo else (user.email if user else "") }}</div></div>
+    <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit">Sign out</button></form>
+  </div>
+</nav>

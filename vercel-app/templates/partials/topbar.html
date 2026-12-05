@@ -1,0 +1,9 @@
+<div class="kc-top">
+  <div>
+    <div class="t">{{ shop.name if shop else "KaamCrew" }}</div>
+    <div class="s">{% block topsub %}{{ shop.city if shop and shop.city else "AI order-taker" }} · your rules, enforced in code{% endblock %}</div>
+  </div>
+  <div class="kc-pills">
+    {% for p in pills %}<span class="kc-pill"><span class="d {{ p.kind }}"></span>{{ p.text }}</span>{% endfor %}
+  </div>
+</div>

@@ -30,7 +30,6 @@ def test_csrf(monkeypatch):
     assert auth.check_csrf("sess", t) and not auth.check_csrf("other", t)
 
 
-@pytest.mark.skip(reason="client fixture arrives in Task 7")
 def test_expired_session_redirects(client_no_shop):
     r = client_no_shop.get("/app", cookies={"kc_session": "stale"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/login"

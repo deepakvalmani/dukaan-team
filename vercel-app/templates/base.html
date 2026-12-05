@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ shop.name if shop else "KaamCrew" }}{% endblock %} · KaamCrew</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/kc.css">
+{% block head %}{% endblock %}
+</head>
+<body>
+<div class="kc-shell">
+  {% include "partials/nav.html" %}
+  <main class="kc-main">
+    {% include "partials/topbar.html" %}
+    {% if kpis %}{% include "partials/kpis.html" %}{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+<div class="kc-toast" id="toast"></div>
+<script>
+  window.KC = { csrf: {{ csrf|tojson }}, shop: {{ (shop.slug if shop else "")|tojson }}, demo: {{ (shop.demo if shop else false)|tojson }} };
+  function toast(t) { const el = document.getElementById("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 3200); }
+  async function api(path, body, method) {
+    const r = await fetch(path, { method: method || "POST", headers: { "Content-Type": "application/json", "X-CSRF": KC.csrf },
+                                  body: body === undefined ? undefined : JSON.stringify(body) });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) { toast(data.detail || ("Error " + r.status)); throw new Error(data.detail || r.status); }
+    return data;
+  }
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

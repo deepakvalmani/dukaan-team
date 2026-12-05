@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Orders{% endblock %}
+{% block content %}
+<div class="kc-page-h"><h1>Orders</h1></div>
+<div class="kc-card">
+  <h2>Your board is on its way</h2>
+  <p class="sub">The orders board, live chat and menu editor arrive in the next build steps. Your shop, menu and rules are already saved.</p>
+  <div class="kc-row">
+    <span class="kc-chip green">{{ counts.orders }} orders</span>
+    <span class="kc-chip blue">{{ counts.conversations }} chats</span>
+    <span class="kc-chip amber">{{ awaiting }} awaiting you</span>
+  </div>
+</div>
+{% endblock %}

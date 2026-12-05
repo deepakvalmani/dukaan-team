@@ -17,7 +17,7 @@
   header .wrap { display:flex; align-items:center; justify-content:space-between; }
   .brand { display:flex; align-items:center; gap:12px; font-weight:800; font-size:20px; }
   .logo { width:40px; height:40px; border-radius:12px; background:var(--amber); display:grid; place-items:center; font-weight:800; color:var(--ink); }
-  .btn { display:inline-flex; align-items:center; gap:8px; padding:12px 20px; border-radius:12px; font-weight:700; text-decoration:none; border:1px solid rgba(19,43,45,.14); background:#fff; }
+  .btn { font-family:inherit; font-size:15px; cursor:pointer; display:inline-flex; align-items:center; gap:8px; padding:12px 20px; border-radius:12px; font-weight:700; text-decoration:none; border:1px solid rgba(19,43,45,.14); background:#fff; }
   .btn.primary { background:var(--green); border:none; color:#0b3d22; box-shadow:0 8px 24px rgba(37,211,102,.3); }
   .btn.primary:hover { background:#1fbf5b; }
   .hero { padding:50px 0 30px; display:grid; grid-template-columns:1.1fr 1fr; gap:40px; align-items:center; }
@@ -68,7 +68,7 @@
 <header>
   <div class="wrap">
     <div class="brand"><div class="logo">K</div>KaamCrew</div>
-    <a class="btn primary dash" href="#">Open the chef dashboard →</a>
+    <a class="btn primary" href="/login">Sign in with Google</a>
   </div>
 </header>
 
@@ -79,7 +79,8 @@
       <p>KaamCrew is an AI customer agent for home chefs. It answers prices, haggles only inside your rules,
          collects delivery details, and hands you a complete order. You confirm with one tap. You always have the final say.</p>
       <div class="cta">
-        <a class="btn primary dash" href="#">Try the live demo</a>
+        <a class="btn primary" href="/login">Sign in with Google</a>
+        <form method="post" action="/auth/demo" style="display:inline"><button class="btn" type="submit">Try the demo</button></form>
         <a class="btn" href="#how">How it works</a>
         <a class="btn" href="https://github.com/deepakvalmani/dukaan-team" target="_blank" rel="noopener">GitHub</a>
       </div>
@@ -133,9 +134,8 @@
   <section id="demo">
     <h2>The chef dashboard</h2>
     <p class="sub">Orders board, live WhatsApp simulator, menu & rules editor, activity log.</p>
-    <div class="shot"><img src="dashboard.jpg" alt="KaamCrew chef dashboard: orders board with negotiating, awaiting you, confirmed columns"></div>
-    <p style="margin-top:18px"><a class="btn primary dash" href="#">Open the live dashboard →</a></p>
-    <div class="embed" id="embed" hidden><iframe title="KaamCrew dashboard" loading="lazy"></iframe></div>
+    <div class="shot"><img src="/dashboard.jpg" alt="KaamCrew chef dashboard: orders board with negotiating, awaiting you, confirmed columns"></div>
+    <p style="margin-top:18px"><form method="post" action="/auth/demo" style="display:inline"><button class="btn primary" type="submit">Open the live demo →</button></form></p>
   </section>
 </main>
 
@@ -146,20 +146,5 @@
   </div>
 </footer>
 
-<script>
-  // Set this to your Streamlit Community Cloud URL once deployed.
-  // Pass ?embed=1 to show the dashboard inside this page instead of linking out.
-  const DASHBOARD_URL = "/app";
-  const live = true;
-  document.querySelectorAll("a.dash").forEach(a => {
-    a.href = live ? DASHBOARD_URL : "#demo";
-    
-  });
-  if (live && new URLSearchParams(location.search).get("embed") === "1") {
-    const box = document.getElementById("embed");
-    box.hidden = false;
-    box.querySelector("iframe").src = DASHBOARD_URL;
-  }
-</script>
 </body>
 </html>

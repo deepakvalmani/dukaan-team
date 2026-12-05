@@ -1,0 +1,48 @@
+"""Signed-in pages. Every page goes through `render`, which binds the shop store and fills the layout."""
+from __future__ import annotations
+
+from fastapi import APIRouter, Request
+from fastapi.responses import RedirectResponse
+
+import auth
+from agents import llm_available
+from mongo_store import ShopStore
+
+router = APIRouter()
+
+
+def page_context(request: Request, st: ShopStore, nav: str, **extra) -> dict:
+    shop = request.state.shop
+    user = request.state.user
+    counts = st.today_counts()
+    report = st.day_report()
+    awaiting = report.get("awaiting", 0)
+    pills = [
+        {"kind": "on" if llm_available() else "warn", "text": "Assistant online" if llm_available() else "Assistant: fallback replies"},
+        {"kind": "warn", "text": "WhatsApp: not connected"},
+        {"kind": "on" if awaiting else "", "text": f"{awaiting} awaiting you"},
+    ]
+    kpis = [
+        {"value": awaiting, "label": "Awaiting you", "hint": "orders ready for a decision", "color": "#F0A634"},
+        {"value": report.get("confirmed", 0), "label": "Confirmed", "hint": f"{report.get('delivered', 0)} delivered", "color": "#25D366"},
+        {"value": f"Rs {report.get('revenue', 0):,}", "label": "Revenue today", "hint": f"Rs {report.get('above_floor', 0):,} above floor", "color": "#1C4042"},
+        {"value": counts.get("conversations", 0), "label": "Chats", "hint": f"{counts.get('auto_replies', 0)} replies sent for you", "color": "#1f4f8a"},
+    ]
+    ctx = {"shop": shop, "user": user, "nav": nav, "pills": pills, "kpis": kpis, "awaiting": awaiting,
+           "counts": counts, "report": report, "csrf": auth.csrf_token(auth.session_token(request)), "rules": st.all_rules()}
+    ctx.update(extra)
+    return ctx
+
+
+def render(request: Request, template: str, nav: str, **extra):
+    user = auth.current_user(request)
+    shop = auth.current_shop(request, user)
+    if not shop.get("setup_done") and not template.startswith("setup"):
+        return RedirectResponse("/setup", status_code=303)
+    st = auth.bind(request, shop)
+    return request.app.state.templates.TemplateResponse(request, template, page_context(request, st, nav, **extra))
+
+
+@router.get("/app")
+def orders_page(request: Request):
+    return render(request, "orders.html", "orders")
