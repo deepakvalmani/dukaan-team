@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dukaan Team Proposal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Palette: deep teal ink, marigold accent (one), rose for danger, mint for handled. Single committed theme. */
+  --ink:#0E2426;--ink-2:#163638;--paper:#EEF3F1;--card:#FFFFFF;--text:#132B2D;--muted:#52696A;--line:#CFDAD8;
+  --marigold:#F0A634;--marigold-deep:#B9731A;--rose:#D9486B;--mint:#2FBF9B;
+  --font-display:"Syne",ui-sans-serif,system-ui,sans-serif;--font-body:"Manrope",ui-sans-serif,system-ui,sans-serif;
+  /* Layout: four numbered chapters answering four questions; dark open and close; 1120px max, fluid gutters. */
+  --max:1120px;--gutter:clamp(16px,4vw,40px);color-scheme:light;
+}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--paper);color:var(--text);font-family:var(--font-body);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:var(--font-display);line-height:1.08;margin:0;text-wrap:balance;letter-spacing:-0.01em}
+p{margin:0}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 var(--gutter)}
+.section{padding:88px 0}
+.q{display:flex;align-items:baseline;gap:18px;margin-bottom:22px}
+.q .num{font-family:var(--font-display);font-weight:800;font-size:clamp(44px,6vw,72px);color:var(--marigold);line-height:1;letter-spacing:-.03em}
+.q .lab{font-family:var(--font-display);font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--marigold-deep)}
+.h2{font-size:clamp(30px,4vw,48px);font-weight:800;max-width:20ch}
+.answer{font-size:clamp(19px,1.7vw,23px);line-height:1.45;max-width:58ch;margin-top:20px;font-weight:600}
+.lead{font-size:clamp(16px,1.4vw,18px);color:var(--muted);max-width:64ch;margin-top:14px}
+.grid{display:grid;gap:20px}
+.dark{background:var(--ink);color:#DCE8E5}
+.dark .h2{color:#fff}.dark .answer{color:#fff}.dark .lead{color:#B9CBC8}.dark .q .lab{color:var(--marigold)}
+
+/* HERO */
+.hero{background:var(--ink);color:#EAF2F0;padding:52px 0 72px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-12%;bottom:-45%;width:60vw;height:60vw;max-width:720px;max-height:720px;border-radius:50%;background:radial-gradient(closest-side,rgba(240,166,52,.18),rgba(240,166,52,0));pointer-events:none}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:60px}
+.logo{font-family:var(--font-display);font-weight:800;font-size:20px;display:flex;align-items:center;gap:10px}
+.logo i{width:12px;height:12px;background:var(--marigold);border-radius:3px;transform:rotate(45deg);display:inline-block}
+.meta{font-size:13px;color:#9FB3B0;display:flex;gap:18px;flex-wrap:wrap}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+.hero h1{font-size:clamp(40px,6vw,72px);font-weight:800;color:#fff}
+.hero h1 em{font-style:normal;color:var(--marigold)}
+.hero .lead{color:#B9CBC8;max-width:52ch;font-size:19px}
+.fourq{margin-top:34px;display:grid;grid-template-columns:repeat(4,auto);gap:10px;justify-content:start}
+.fourq a{font-family:var(--font-display);font-size:12.5px;font-weight:700;letter-spacing:.06em;text-decoration:none;color:#EAF2F0;padding:10px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.18);display:inline-flex;gap:8px;align-items:center}
+.fourq a b{color:var(--marigold)}
+.fourq a:hover{border-color:var(--marigold)}
+.phone{background:var(--ink-2);border:1px solid rgba(255,255,255,.08);border-radius:28px;padding:18px;box-shadow:0 30px 80px rgba(0,0,0,.45);max-width:440px;justify-self:end;width:100%}
+.phone-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#9FB3B0;padding:4px 6px 14px}
+.phone-head b{color:#fff;font-family:var(--font-display);font-size:14px}
+.msg{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:start;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);margin-bottom:8px;animation:rise .5s both}
+.msg:nth-child(1){animation-delay:.1s}.msg:nth-child(2){animation-delay:.35s}.msg:nth-child(3){animation-delay:.6s}.msg:nth-child(4){animation-delay:.85s}.msg:nth-child(5){animation-delay:1.1s}
+.msg .who{font-size:11px;color:#9FB3B0;margin-bottom:2px}.msg .txt{font-size:14px;color:#EAF2F0}
+.msg .rep{grid-column:1/-1;font-size:12.5px;color:#7FE3C7;border-left:2px solid var(--mint);padding-left:8px;margin-top:4px;opacity:0;animation:pop .35s forwards}
+.msg:nth-child(2) .rep{animation-delay:2.4s}.msg:nth-child(4) .rep{animation-delay:2.7s}
+.tag{font-family:var(--font-display);font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:5px 9px;border-radius:999px;white-space:nowrap;align-self:center;opacity:0;animation:pop .35s forwards}
+.msg:nth-child(1) .tag{animation-delay:1.5s}.msg:nth-child(2) .tag{animation-delay:1.75s}.msg:nth-child(3) .tag{animation-delay:2s}.msg:nth-child(4) .tag{animation-delay:2.25s}.msg:nth-child(5) .tag{animation-delay:2.5s}
+.t-order{background:rgba(47,191,155,.18);color:#7FE3C7;border:1px solid rgba(47,191,155,.4)}
+.t-lead{background:rgba(240,166,52,.16);color:#FFD28A;border:1px solid rgba(240,166,52,.4)}
+.t-scam{background:rgba(217,72,107,.16);color:#FF9DB6;border:1px solid rgba(217,72,107,.45)}
+.t-pay{background:rgba(255,255,255,.08);color:#D7E3E1;border:1px solid rgba(255,255,255,.14)}
+.phone-foot{margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(240,166,52,.1);border:1px dashed rgba(240,166,52,.45);font-size:13px;color:#FFD28A;display:flex;justify-content:space-between;gap:12px;opacity:0;animation:pop .4s 3s forwards}
+.phone-foot b{font-family:var(--font-display);font-size:18px;color:#fff}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.msg,.tag,.phone-foot,.msg .rep{animation:none;opacity:1}}
+
+/* 01 PROBLEM */
+.story{margin-top:40px;display:grid;grid-template-columns:1.1fr .9fr;gap:28px;align-items:stretch}
+.dayinlife{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px 30px}
+.dayinlife h3{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:16px}
+.tl{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.tl li{display:grid;grid-template-columns:64px 1fr;gap:14px;font-size:15px}
+.tl time{font-family:var(--font-display);font-weight:700;color:var(--marigold-deep);font-variant-numeric:tabular-nums}
+.gap{background:var(--ink);color:#DCE8E5;border-radius:22px;padding:28px 30px;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.gap b{font-family:var(--font-display);font-size:22px;color:#fff;line-height:1.15}
+.gap p{font-size:15.5px}
+.gap .no{display:grid;gap:8px;margin-top:6px}
+.gap .no span{font-size:14px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);display:flex;gap:10px;align-items:center}
+.gap .no i{width:8px;height:8px;border-radius:50%;background:var(--rose);flex:none}
+
+/* 02 PAIN POINTS */
+.pains{grid-template-columns:repeat(3,1fr);margin-top:40px}
+.pain{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:10px}
+.pain::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--rose)}
+.pain .n{font-family:var(--font-display);font-size:12px;letter-spacing:.14em;color:var(--muted)}
+.pain h3{font-size:19px;font-weight:700}
+.pain p{font-size:14.5px;color:var(--muted)}
+.pain .quote{font-size:13.5px;font-style:italic;color:var(--text);padding:10px 12px;border-radius:10px;background:var(--paper);border:1px solid var(--line);margin-top:auto}
+.pain .cost{font-family:var(--font-display);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--rose)}
+
+/* 03 AUDIENCE */
+.aud{grid-template-columns:1.05fr .95fr;align-items:start;margin-top:40px}
+.persona{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:30px}
+.persona h3{font-size:24px;font-weight:800;margin-bottom:6px}
+.persona dl{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;margin:22px 0 0;font-size:15px}
+.persona dt{color:var(--muted);font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-family:var(--font-display);font-weight:700}
+.persona dd{margin:3px 0 0;font-weight:600}
+.segments{display:grid;gap:12px}
+.seg{display:grid;grid-template-columns:72px 1fr;gap:16px;align-items:start;padding:18px 20px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.seg .k{font-family:var(--font-display);font-weight:800;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--marigold-deep);padding-top:3px}
+.seg.first{border-color:var(--marigold);box-shadow:0 0 0 3px rgba(240,166,52,.18)}
+.seg b{display:block;font-size:16px}.seg p{font-size:14px;color:var(--muted);margin-top:3px}
+.note{font-size:14px;color:var(--muted);margin-top:18px}
+.notfor{margin-top:24px;padding:18px 22px;border-radius:16px;border:1px dashed var(--line);font-size:14.5px;color:var(--muted)}
+.notfor b{color:var(--text);font-family:var(--font-display)}
+
+/* 04 SOLUTION */
+.rule{margin-top:26px;display:inline-flex;align-items:center;gap:14px;padding:14px 18px;border-radius:14px;border:1px solid rgba(240,166,52,.4);background:rgba(240,166,52,.08);font-size:15px;color:#FFD28A;flex-wrap:wrap}
+.rule b{font-family:var(--font-display);color:#fff}
+.map{margin-top:44px;display:grid;gap:14px}
+.maprow{display:grid;grid-template-columns:1fr 44px 1fr;gap:14px;align-items:stretch}
+.maprow .p{padding:16px 18px;border-radius:14px;border:1px solid rgba(217,72,107,.35);background:rgba(217,72,107,.07);font-size:14.5px;color:#F2C6D2}
+.maprow .p b{display:block;font-family:var(--font-display);color:#fff;font-size:14px;margin-bottom:3px}
+.maprow .arr{display:grid;place-items:center;color:var(--marigold);font-size:22px}
+.maprow .s{padding:16px 18px;border-radius:14px;border:1px solid rgba(47,191,155,.35);background:rgba(47,191,155,.07);font-size:14.5px;color:#CDEFE4}
+.maprow .s b{display:block;font-family:var(--font-display);color:#fff;font-size:14px;margin-bottom:3px}
+.maprow .s i{font-style:normal;font-family:var(--font-display);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mint);margin-left:6px}
+.agents{grid-template-columns:repeat(3,1fr);margin-top:56px;gap:14px}
+.agent{background:var(--ink-2);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:22px 20px;display:flex;flex-direction:column;gap:10px}
+.agent .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(240,166,52,.14)}
+.agent .ic svg{width:22px;height:22px;stroke:var(--marigold);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.agent h3{font-size:17px;color:#fff;font-weight:700}
+.agent p{font-size:13.5px;color:#B9CBC8;line-height:1.5}
+.agent .cfg{font-size:12.5px;color:#FFD28A;border-top:1px dashed rgba(255,255,255,.12);padding-top:10px;margin-top:auto}
+.agent .cfg b{font-family:var(--font-display);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;display:block;color:#9FB3B0;margin-bottom:4px}
+.agent.new{border-color:rgba(240,166,52,.5)}
+.agent.new .badge{font-family:var(--font-display);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);background:var(--marigold);padding:3px 8px;border-radius:999px;align-self:flex-start}
+.modes{margin-top:40px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.mode{padding:18px 20px;border-radius:16px;border:1px solid rgba(255,255,255,.12)}
+.mode h4{font-size:15px;color:#fff;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.mode h4 i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.mode p{font-size:13.5px;color:#B9CBC8}
+.mode .ex{font-size:12.5px;color:#EAF2F0;margin-top:8px}
+.walk{margin-top:56px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:22px;padding:28px 30px}
+.walk h3{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--marigold);margin-bottom:18px}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.steps li{padding:14px;border-radius:12px;background:var(--ink);border:1px solid rgba(255,255,255,.08);font-size:13px;color:#DCE8E5;display:flex;flex-direction:column;gap:6px}
+.steps b{font-family:var(--font-display);font-size:12px;color:#fff}
+.steps small{font-size:11px;color:#9FB3B0;letter-spacing:.08em;text-transform:uppercase}
+.learn{margin-top:40px;grid-template-columns:repeat(4,1fr);gap:14px}
+.learn div{padding:18px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.learn b{display:block;font-family:var(--font-display);color:#fff;font-size:15px;margin-bottom:6px}
+.learn p{font-size:13.5px;color:#B9CBC8}
+.learn .d{font-family:var(--font-display);font-size:11px;letter-spacing:.12em;color:var(--marigold);margin-bottom:8px}
+
+/* AT A GLANCE */
+.glance{grid-template-columns:repeat(3,1fr);margin-top:36px}
+.gl{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px}
+.gl h3{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+.gl ul{margin:0;padding-left:18px;font-size:14.5px;display:grid;gap:6px}
+.gl .big{font-family:var(--font-display);font-size:28px;font-weight:800;color:var(--marigold-deep)}
+
+/* CLOSE */
+.close{background:var(--ink);color:#fff;padding:80px 0}
+.close h2{font-size:clamp(30px,4.6vw,54px);font-weight:800;max-width:20ch}
+.close h2 em{font-style:normal;color:var(--marigold)}
+.close p{color:#B9CBC8;margin-top:18px;max-width:56ch;font-size:18px}
+.close .foot{margin-top:40px;font-size:13px;color:#7F9693;display:flex;gap:18px;flex-wrap:wrap}
+
+@media (max-width:980px){
+  .hero-grid{grid-template-columns:1fr}.phone{justify-self:start}
+  .fourq{grid-template-columns:1fr 1fr}
+  .story,.aud{grid-template-columns:1fr}
+  .pains{grid-template-columns:1fr 1fr}.agents{grid-template-columns:1fr 1fr}
+  .learn,.glance{grid-template-columns:1fr 1fr}
+  .steps{grid-template-columns:1fr 1fr 1fr}
+  .maprow{grid-template-columns:1fr}.maprow .arr{transform:rotate(90deg)}
+  .modes{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .pains,.agents,.learn,.glance,.fourq{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr 1fr}.persona dl{grid-template-columns:1fr}.section{padding:64px 0}
+}
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="wrap">
+    <div class="topbar">
+      <div class="logo"><i></i>Dukaan Team</div>
+      <div class="meta"><span>GDG on Campus · KSBL</span><span>Agentic AI build · 5 Dec 2026</span><span>Pitch proposal</span></div>
+    </div>
+    <div class="hero-grid">
+      <div>
+        <h1>The back-office team a chat seller <em>could never afford to hire.</em></h1>
+        <p class="lead">AI agents that read a seller's WhatsApp and Instagram chats, keep the orders, stock, books and leads, talk to customers only as far as the seller allows, and learn the business every day.</p>
+        <nav class="fourq" aria-label="The four questions this proposal answers">
+          <a href="#problem"><b>01</b> What is the problem?</a>
+          <a href="#pain"><b>02</b> What are the pain points?</a>
+          <a href="#audience"><b>03</b> Who is it for?</a>
+          <a href="#solution"><b>04</b> How exactly does it solve it?</a>
+        </nav>
+      </div>
+      <div class="phone" aria-label="Simulated inbox being handled by the agents">
+        <div class="phone-head"><b>Amna's Lawn · inbox</b><span>Day 3 · 14 new</span></div>
+        <div class="msg"><div><div class="who">Sana · 4th order</div><div class="txt">wo blue wala medium 2 piece bhej dein, COD</div></div><span class="tag t-order">Order · confirm</span></div>
+        <div class="msg"><div><div class="who">+92 300 ···</div><div class="txt">lawn suit ki price kya hai? delivery kitne din?</div></div><span class="tag t-lead">Lead · auto-reply</span><div class="rep">Sent: "Lawn suit Rs 3,200, Karachi delivery 2–3 din, COD available hai."</div></div>
+        <div class="msg"><div><div class="who">Unknown</div><div class="txt">Apka account block ho gaya hai, OTP send karein</div></div><span class="tag t-scam">Scam · flagged</span></div>
+        <div class="msg"><div><div class="who">Hira</div><div class="txt">payment kar di hai, screenshot attached</div></div><span class="tag t-pay">Payment · auto-reply</span><div class="rep">Sent: "Shukriya Hira, payment receive ho gayi. Kal dispatch hoga."</div></div>
+        <div class="msg"><div><div class="who">Ayesha</div><div class="txt">pink one bhi hai? same size</div></div><span class="tag t-lead">Lead · repeat</span></div>
+        <div class="phone-foot"><span>Handled by agents<br>Needs the owner</span><b>13 · 1</b></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- 01 PROBLEM -->
+<section class="section" id="problem">
+  <div class="wrap">
+    <div class="q"><span class="num">01</span><span class="lab">What is the problem?</span></div>
+    <h2 class="h2">A real business is running inside a chat app, with no back office at all.</h2>
+    <p class="answer">A home-based seller takes orders, answers questions, handles complaints, bargains, dodges scams and keeps accounts, all inside WhatsApp and Instagram, all by hand, all alone. The business is real; the operation behind it does not exist.</p>
+    <p class="lead">Nothing records what was sold, what is left, what it cost or who is owed. The owner is the database, the cashier, the customer-service desk and the security guard, and every one of those jobs is done one message at a time.</p>
+
+    <div class="story">
+      <div class="dayinlife">
+        <h3>One ordinary evening</h3>
+        <ul class="tl">
+          <li><time>7:10</time><span>Posts a new lawn suit on Instagram. 31 DMs arrive in forty minutes.</span></li>
+          <li><time>7:25</time><span>Three people ask the price. One asks about delivery. Two want a discount. One is a repeat customer whose message gets buried.</span></li>
+          <li><time>7:40</time><span>Takes two orders in chat; writes one in a notebook, forgets the other.</span></li>
+          <li><time>8:05</time><span>A message says the account is blocked and asks for an OTP. It looks official.</span></li>
+          <li><time>8:30</time><span>Sells the last blue medium twice. Does not know yet.</span></li>
+          <li><time>9:15</time><span>Scrolls back through chats to work out who paid. Gives up. Cooks dinner.</span></li>
+          <li><time>11:00</time><span>Still replying. No idea what today's profit was.</span></li>
+        </ul>
+      </div>
+      <div class="gap">
+        <b>Why no existing tool fixes this</b>
+        <p>Every back-office product assumes the business will come to it. These sales happen in chat, in Roman Urdu, on one phone.</p>
+        <div class="no">
+          <span><i></i>CRMs and store back-offices need every order typed in, in English, into a system customers never see.</span>
+          <span><i></i>Platform seller centres only see orders placed on that platform.</span>
+          <span><i></i>Auto-reply bots talk to customers in a voice that is not the owner's, and keep no books.</span>
+          <span><i></i>A hired helper costs Rs 10,000 to 20,000 a month and cannot do finance.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 PAIN POINTS -->
+<section class="section" id="pain" style="padding-top:0">
+  <div class="wrap">
+    <div class="q"><span class="num">02</span><span class="lab">What are the pain points?</span></div>
+    <h2 class="h2">Seven things that go wrong every week, and what each one costs.</h2>
+    <div class="grid pains">
+      <div class="pain"><span class="n">PAIN 01</span><h3>Orders get lost in the scroll</h3><p>An order under 40 newer messages is never packed. A buyer who confirmed on Tuesday is forgotten by Thursday.</p><span class="cost">Cost: lost sales, angry repeat buyers</span><div class="quote">"Maine toh order de diya tha, aap ne reply hi nahi kiya."</div></div>
+      <div class="pain"><span class="n">PAIN 02</span><h3>Every question needs the owner</h3><p>Price, delivery time, sizes, payment methods: the same five questions, hundreds of times, each answered by hand or not at all.</p><span class="cost">Cost: hours a day, slow replies, buyers who move on</span><div class="quote">"Price kya hai? ... Hello? ... Reply?"</div></div>
+      <div class="pain"><span class="n">PAIN 03</span><h3>Stock is a guess</h3><p>Counts live in the owner's head. Items are sold after they run out, or reordered too late for the Eid rush.</p><span class="cost">Cost: refunds, cancelled orders, missed peak sales</span><div class="quote">"Sorry, blue medium khatam ho gaya, pink chalega?"</div></div>
+      <div class="pain"><span class="n">PAIN 04</span><h3>Prices are set without numbers</h3><p>No cost per item, no margin per product. Underpricing goes unnoticed for months; discounts are given from instinct.</p><span class="cost">Cost: thin or negative margins</span><div class="quote">"Lagta hai profit ho raha hai, exact pata nahi."</div></div>
+      <div class="pain"><span class="n">PAIN 05</span><h3>There are no books</h3><p>No record of income, expenses or who still owes COD. The business cannot prove itself to a bank, a platform or a supplier.</p><span class="cost">Cost: no credit, no platform onboarding, no growth capital</span><div class="quote">"Bank ne bola statement laao. Kaunsi statement?"</div></div>
+      <div class="pain"><span class="n">PAIN 06</span><h3>Warm leads go cold</h3><p>People who asked but did not buy, repeat buyers gone quiet, customers whose complaint was fixed: nobody follows up, because nobody remembers.</p><span class="cost">Cost: the cheapest sales never happen</span><div class="quote">"Woh customer har mahine leti thi, ab nahi aati."</div></div>
+      <div class="pain"><span class="n">PAIN 07</span><h3>The inbox is unsafe</h3><p>OTP scams, fake COD orders and harassment land next to real buyers. Many sellers quit over this, not over the business.</p><span class="cost">Cost: fraud losses, fear, people leaving the market</span><div class="quote">"Account block ho gaya hai, OTP bhejo."</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 AUDIENCE -->
+<section class="section" id="audience" style="padding-top:0">
+  <div class="wrap">
+    <div class="q"><span class="num">03</span><span class="lab">Who is the target audience?</span></div>
+    <h2 class="h2">Chat-based sellers, starting with women who sell from home.</h2>
+    <p class="answer">The product fits anyone whose shop is a chat thread. The launch market is women running clothing businesses from home over WhatsApp and Instagram, because the pain is sharpest there and no tool has reached them.</p>
+
+    <div class="grid aud">
+      <div class="persona">
+        <h3>The first customer</h3>
+        <p style="color:var(--muted)">Already selling, already drowning in messages. One phone, no software, no employees.</p>
+        <dl>
+          <div><dt>Age</dt><dd>22 to 45</dd></div>
+          <div><dt>Volume</dt><dd>10 to 100 orders a month</dd></div>
+          <div><dt>Revenue</dt><dd>Rs 50,000 to 5 lakh a month</dd></div>
+          <div><dt>Channels</dt><dd>WhatsApp, Instagram</dd></div>
+          <div><dt>Language</dt><dd>Roman Urdu, some English</dd></div>
+          <div><dt>Tools today</dt><dd>Notebook, memory, screenshots</dd></div>
+          <div><dt>Time available</dt><dd>Gaps between home and family duties</dd></div>
+          <div><dt>Pays with</dt><dd>JazzCash, Easypaisa, bank transfer</dd></div>
+        </dl>
+        <p class="note">Market size, approximate: Pakistan's home-based women sellers are commonly estimated at more than a million, inside an informal women's economy worth hundreds of billions of rupees a year. To be replaced with cited figures before the pitch.</p>
+      </div>
+      <div>
+        <div class="segments">
+          <div class="seg first"><span class="k">Launch</span><div><b>Instagram and WhatsApp clothing sellers</b><p>Highest message volume, clear products and variants, easy to reach through hashtags and seller groups.</p></div></div>
+          <div class="seg"><span class="k">Next</span><div><b>Home food sellers</b><p>Same chat chaos, sharper stock and prep problems, Ramadan and Eid spikes.</p></div></div>
+          <div class="seg"><span class="k">Next</span><div><b>Craft and artisan sellers</b><p>Lower volume, higher margin, strongest need for leads and pricing help.</p></div></div>
+          <div class="seg"><span class="k">Later</span><div><b>Small agencies and resellers</b><p>Run several sellers' chats, pay more, need a multi-shop view.</p></div></div>
+        </div>
+        <p class="note">Where to find them: seller hashtags and groups, DigiSkills and women-entrepreneur programme alumni, university entrepreneurship societies, and the sellers in the room at this event.</p>
+        <div class="notfor"><b>Not for, yet:</b> sellers whose orders already flow through a platform's seller centre, and businesses with staff and an ERP. They have a back office; this is for the ones who do not.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 SOLUTION -->
+<section class="section dark" id="solution">
+  <div class="wrap">
+    <div class="q"><span class="num">04</span><span class="lab">How exactly does it solve it?</span></div>
+    <h2 class="h2">Six agents on one shared memory, each configured by the seller.</h2>
+    <p class="answer">The seller uploads a chat export (later, connects the number). The agents read it, write the orders, stock and books themselves, answer the routine questions the seller has allowed them to answer, draft everything else, and flag what is dangerous. Every agent's behaviour is a setting the seller controls.</p>
+    <div class="rule"><b>The rule</b> Agents act only inside the limits the seller sets. Money, complaints and anything unusual come back to the owner.</div>
+
+    <div class="map" aria-label="Each pain point and the agent that answers it">
+      <div class="maprow"><div class="p"><b>Pain 01 · Orders lost in the scroll</b>Buried orders never packed</div><div class="arr">→</div><div class="s"><b>Chat Analyzer<i>agent</i></b>Reads every message, extracts product, variant, quantity, address and payment into an order book. Uncertain ones go to a confirm list.</div></div>
+      <div class="maprow"><div class="p"><b>Pain 02 · Every question needs the owner</b>Same five questions, hundreds of times</div><div class="arr">→</div><div class="s"><b>Customer Agent<i>agent</i></b>Answers routine questions in the seller's tone, from the seller's own answers, only for message types the seller has switched to auto-reply. Drafts the rest.</div></div>
+      <div class="maprow"><div class="p"><b>Pain 03 · Stock is a guess</b>Sold twice, reordered late</div><div class="arr">→</div><div class="s"><b>Inventory<i>agent</i></b>Deducts confirmed orders, learns how fast each variant sells by weekday, predicts stock-outs, recommends reorders.</div></div>
+      <div class="maprow"><div class="p"><b>Pain 04 + 05 · No prices, no books</b>Margins unknown, nothing to show a bank</div><div class="arr">→</div><div class="s"><b>Finance<i>agent</i></b>Writes the ledger from orders and payments, computes margin per item, tracks COD pending, flags underpricing, checks reorder affordability.</div></div>
+      <div class="maprow"><div class="p"><b>Pain 06 · Warm leads go cold</b>Nobody remembers to follow up</div><div class="arr">→</div><div class="s"><b>Leads<i>agent</i></b>Finds who asked and did not buy, repeat buyers gone quiet, resolved complaints. Ranks them, drafts the follow-up.</div></div>
+      <div class="maprow"><div class="p"><b>Pain 07 · The inbox is unsafe</b>Scams and harassment beside real buyers</div><div class="arr">→</div><div class="s"><b>Chat Analyzer + Daily Brief<i>agents</i></b>Flags scams, fake orders and harassment with evidence kept; never auto-replies to them; a complaint draft is ready. The evening brief shows what was handled and what needs the owner.</div></div>
+    </div>
+
+    <div class="grid agents">
+      <div class="agent"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg></div><h3>Chat Analyzer</h3><p>Classifies every message: order, question, complaint, payment, scam, harassment. Extracts orders with a confidence score.</p><div class="cfg"><b>Seller configures</b>Categories, confidence threshold, product aliases, what counts as a red flag</div></div>
+      <div class="agent new"><span class="badge">New</span><div class="ic"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg></div><h3>Customer Agent</h3><p>Talks to customers inside the seller's limits: auto-replies to allowed types, drafts the rest, hands anything unusual to the owner.</p><div class="cfg"><b>Seller configures</b>Mode per message type, tone and language, standard answers, business hours, banned topics, max replies before escalating</div></div>
+      <div class="agent"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg></div><h3>Inventory</h3><p>Stock per variant, sales velocity by weekday, days to stock-out, reorder recommendations.</p><div class="cfg"><b>Seller configures</b>Reorder point per product, supplier lead times, which variants to track</div></div>
+      <div class="agent"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-8"/><path d="M14 8h6v6"/></svg></div><h3>Finance</h3><p>Ledger, margin per item, COD pending, underpricing alerts, affordability of reorders, weekly P&amp;L.</p><div class="cfg"><b>Seller configures</b>Cost per item, margin alert level, COD alert amount, expense categories, week start</div></div>
+      <div class="agent"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/><path d="M19 4l2 2-2 2"/></svg></div><h3>Leads</h3><p>Who to follow up today and why, highest value first, with a drafted message in the seller's voice.</p><div class="cfg"><b>Seller configures</b>Days before "gone quiet", template, max leads a day, who never to chase</div></div>
+      <div class="agent"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg></div><h3>Daily Brief</h3><p>One Roman Urdu summary each evening; a weekly "what I learned". Shows handled vs needs-the-owner.</p><div class="cfg"><b>Seller configures</b>Delivery time, language, sections included, weekly day</div></div>
+    </div>
+
+    <div class="modes" aria-label="Customer Agent modes">
+      <div class="mode"><h4><i style="background:var(--mint)"></i>Auto-reply</h4><p>Agent sends on its own, logged and visible, owner can override.</p><div class="ex">Default for: price, stock, delivery time, payment received, order confirmed.</div></div>
+      <div class="mode"><h4><i style="background:var(--marigold)"></i>Draft</h4><p>Agent writes the reply; the owner taps send.</p><div class="ex">Default for: new orders, complaints, bargaining, anything with money or feelings.</div></div>
+      <div class="mode"><h4><i style="background:var(--rose)"></i>Off / escalate</h4><p>Agent stays silent and hands the thread to the owner.</p><div class="ex">Always for: scams, harassment, disputes. The seller can add more.</div></div>
+    </div>
+    <p class="lead" style="margin-top:18px">Outside business hours, auto-reply types get a holding message the seller wrote. A type the seller keeps approving unedited is suggested for auto-reply, so autonomy is earned, not assumed. Every setting can also be changed in chat: "Fridays se brief 9 baje bhejo."</p>
+
+    <div class="walk">
+      <h3>One message, end to end</h3>
+      <ol class="steps">
+        <li><small>Message</small><b>"wo blue wala medium 2 piece, COD"</b>from Sana, 7:42 pm</li>
+        <li><small>Chat Analyzer</small><b>Order · 0.94</b>Blue Lawn M × 2, COD. Alias "wo blue wala" learned last week. Above threshold: confirmed.</li>
+        <li><small>Customer Agent</small><b>Draft (orders = draft mode)</b>"Sana, 2 blue medium confirm, Rs 6,400 COD, kal dispatch." Owner taps send.</li>
+        <li><small>Inventory</small><b>Blue M: 3 → 1</b>Sells 5 a week. Stock-out in 2 days. Reorder 20 recommended.</li>
+        <li><small>Finance</small><b>+Rs 6,400 pending COD</b>Margin 31%. Reorder affordable; Rs 18,000 tied in COD, noted.</li>
+        <li><small>Daily Brief</small><b>9:00 pm</b>"Aaj 7 orders, Rs 21,400. Blue M reorder karna hai. 1 scam flag. 13 handled, 1 needs you."</li>
+      </ol>
+    </div>
+
+    <div class="grid learn">
+      <div><div class="d">LEARNS 01</div><b>Customers</b><p>Day 1: unknown number. Day 10: "Sana, 4th order, pays COD on time, likes blue."</p></div>
+      <div><div class="d">LEARNS 02</div><b>Corrections</b><p>Fix "1 piece" to "2 pieces" once; the fix is stored and shown to the agent next time. Drafts and replies sound more like the owner every week.</p></div>
+      <div><div class="d">LEARNS 03</div><b>Patterns</b><p>Fridays sell double, Eid month four times, blue sells out first. Predictions use this shop's history.</p></div>
+      <div><div class="d">LEARNS 04</div><b>What to escalate</b><p>Stops flagging what the owner always ignores; suggests auto-reply for what they always approve. Scam flags never relax.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- AT A GLANCE -->
+<section class="section" id="glance">
+  <div class="wrap">
+    <div class="q"><span class="lab" style="margin-left:0">At a glance</span></div>
+    <h2 class="h2">What this is worth, what we show, what is hard.</h2>
+    <div class="grid glance">
+      <div class="gl"><h3>Value to the seller</h3><div class="big">Rs 500–1,500 / mo</div><ul><li>One lost order or one scam costs more than a month.</li><li>Replaces a Rs 10,000–20,000 chat helper who cannot do the books.</li><li>Books exist as a by-product: bank, platform and supplier ready.</li></ul></div>
+      <div class="gl"><h3>Demo in the room</h3><div class="big">1 shop · 7 days · 3 min</div><ul><li>Day 1: upload, inbox sorts, one correction stored.</li><li>Day 2: scam flagged; a price question auto-answered.</li><li>Day 5: stock-out warning meets COD cash check.</li><li>Day 7: brief, "47 messages, owner touched 4".</li></ul></div>
+      <div class="gl"><h3>Hard parts, handled</h3><div class="big">Confirm · Audit · Limits</div><ul><li>Messy Roman Urdu: confidence + confirm list, learned aliases.</li><li>Trust: per-type modes, owner-set limits, every auto-reply logged.</li><li>Access: chat export today, WhatsApp Business API next.</li><li>Privacy: each seller's data in their own store, never pooled.</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- CLOSE -->
+<footer class="close">
+  <div class="wrap">
+    <h2>It runs the shop behind the chat, <em>exactly as far as the seller allows.</em></h2>
+    <p>Dukaan Team meets sellers inside the chats they already have, keeps the business for them, speaks for them only where they said it may, and learns how they work.</p>
+    <div class="foot"><span>Dukaan Team</span><span>GDG on Campus · KSBL · December 2026</span><span>Built with Gemini</span></div>
+  </div>
+</footer>
+
+</body>
+</html>
