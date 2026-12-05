@@ -6,7 +6,10 @@ import os
 import streamlit as st
 
 # ---- agent: real one when merged, stub until then ----------------------------
+# Set DUKAAN_AGENT=stub to force the canned agent (useful for UI checks without the LLM).
 try:
+    if os.environ.get("DUKAAN_AGENT", "").lower() == "stub":
+        raise ImportError("stub forced by DUKAAN_AGENT")
     import customer_agent as agent  # type: ignore
 except ImportError:
     from ui import stub_agent as agent  # type: ignore
@@ -151,7 +154,7 @@ with tab_activity:
     rows = store.audit_rows(100)
     if rows:
         st.dataframe(
-            [{"Time": str(r.get("ts") or r.get("created_at") or "")[-8:], "Agent": r.get("agent"),
+            [{"Time": str(r.get("ts") or r.get("created_at") or f"#{r.get('id', '')}")[-8:], "Agent": r.get("agent"),
               "Action": r.get("action"), "Entity": f"{r.get('entity', '')} #{r.get('entity_id', '')}",
               "Reason": r.get("reason")} for r in rows],
             use_container_width=True, hide_index=True, height=360)
