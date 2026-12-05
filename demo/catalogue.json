@@ -1,0 +1,8 @@
+[
+  {"name": "Blue Lawn Suit", "variant": "M", "cost": 2100, "price": 3200, "stock": 3, "reorder_point": 3, "aliases": ["blue wala", "wo blue wala", "blue medium", "blue lawn", "neela suit"]},
+  {"name": "Blue Lawn Suit", "variant": "L", "cost": 2100, "price": 3200, "stock": 6, "reorder_point": 3, "aliases": ["blue large", "blue L"]},
+  {"name": "Pink Lawn Suit", "variant": "M", "cost": 2000, "price": 3100, "stock": 8, "reorder_point": 3, "aliases": ["pink wala", "pink medium", "gulabi suit", "pink one"]},
+  {"name": "Pink Lawn Suit", "variant": "L", "cost": 2000, "price": 3100, "stock": 5, "reorder_point": 3, "aliases": ["pink large", "pink L"]},
+  {"name": "Black Kurta", "variant": "Free", "cost": 1500, "price": 1700, "stock": 10, "reorder_point": 4, "aliases": ["kurta", "black kurta", "kala kurta"]},
+  {"name": "Chiffon Dupatta", "variant": "", "cost": 600, "price": 1200, "stock": 15, "reorder_point": 5, "aliases": ["dupatta", "chiffon dupatta"]}
+]
