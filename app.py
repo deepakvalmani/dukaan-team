@@ -54,6 +54,11 @@ def get_store():
 
 
 store = get_store()
+if hasattr(store, "load_menu") and not store.menu_items():
+    # Fresh deploy (empty database): load the demo menu so the assistant has something to sell.
+    _menu_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "demo", "menu.json")
+    if os.path.exists(_menu_path):
+        store.load_menu(_menu_path)
 st.session_state.setdefault("last_turn", set())
 
 DEMO_LINES = [
