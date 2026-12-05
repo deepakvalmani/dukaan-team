@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from fastapi import FastAPI, HTTPException  # noqa: E402
-from fastapi.responses import HTMLResponse, JSONResponse  # noqa: E402
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
 import customer_agent as agent  # noqa: E402
@@ -136,8 +136,19 @@ def reset():
 
 
 @app.get("/", response_class=HTMLResponse)
-def index():
+def landing():
+    """Pitch page; its buttons link to /app."""
+    return (HERE / "landing.html").read_text(encoding="utf-8")
+
+
+@app.get("/app", response_class=HTMLResponse)
+def dashboard():
     return (HERE / "ui.html").read_text(encoding="utf-8")
+
+
+@app.get("/dashboard.jpg")
+def shot():
+    return FileResponse(HERE / "dashboard.jpg", media_type="image/jpeg")
 
 
 @app.get("/health")

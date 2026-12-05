@@ -8,7 +8,8 @@ function. Same agent, guards and store as the Streamlit app (copied in, see belo
 1. Vercel -> Add New Project -> import `deepakvalmani/dukaan-team`.
 2. **Root Directory**: `vercel-app`. Framework preset: **FastAPI** (auto-detected from `index.py`).
 3. Environment Variables: `GEMINI_API_KEY` = your key, `GEMINI_MODEL` = `gemini-3.5-flash-lite`.
-4. Deploy. Open the URL: `/` is the dashboard, `/health` shows whether the key was picked up.
+4. Deploy. Open the URL: `/` is the landing page, `/app` is the dashboard,
+   `/health` shows whether the key was picked up.
 
 State is a SQLite file in `/tmp`, so it resets whenever Vercel recycles the function
 (after idle time or a redeploy). Click **Reset demo** if things look stale.
