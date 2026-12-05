@@ -91,6 +91,23 @@ If ngrok restarts, paste the new URL into the sandbox settings again. If
 Twilio misbehaves on stage, the Live chat tab uses the same `handle_inbound`
 call.
 
+## KaamCrew for Home Chefs (web app)
+
+`vercel-app/` is the multi-tenant web app: Google sign-in, a setup wizard per kitchen,
+the AI order assistant inside each chef's rules, a public chat link per shop and a
+"Connect WhatsApp" page (routes coming soon). MongoDB Atlas holds the data.
+
+```powershell
+pip install -r vercel-app/requirements.txt
+cd vercel-app; uvicorn index:app --reload --port 8000
+python scripts/e2e_demo.py          # from the repo root, prints OK
+python -m pytest vercel-app/tests -q
+```
+
+See [vercel-app/README.md](vercel-app/README.md) for the layout and
+[docs/DEPLOY.md](docs/DEPLOY.md) for the Vercel + Atlas + Google setup and env vars.
+
 ## Deploy
 
-See [docs/DEPLOY.md](docs/DEPLOY.md): Streamlit Community Cloud (free) or Render/Railway. Vercel cannot run Streamlit.
+See [docs/DEPLOY.md](docs/DEPLOY.md): the web app goes on Vercel + MongoDB Atlas; the
+Streamlit dashboard goes on Streamlit Community Cloud (free) or Render/Railway.
