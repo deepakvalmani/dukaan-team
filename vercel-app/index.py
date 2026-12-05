@@ -63,6 +63,9 @@ class PriceIn(BaseModel):
     floor_price: int
 
 
+DEMO_LINES = ["biryani kitne ki hai? 2 plate chahiye, 900 mein do do", "theek hai, Gulshan block 6, 8 baje", "Ahmed"]
+
+
 @app.get("/api/state")
 def state():
     s = store()
@@ -70,9 +73,78 @@ def state():
     for c in s.conversations():
         msgs = s.messages(c["id"], limit=1)
         convs.append({**c, "last": msgs[-1]["text"] if msgs else ""})
+    rules = s.all_rules()
     return {"llm": llm_available(), "orders": s.orders(), "conversations": convs, "menu": s.menu_items(),
-            "counts": s.today_counts(), "shop": s.rule("shop.name", "Amna's Kitchen"),
-            "report": s.day_report() if hasattr(s, "day_report") else {}}
+            "counts": s.today_counts(), "shop": rules.get("shop.name", "Amna's Kitchen"), "rules": rules,
+            "report": s.day_report() if hasattr(s, "day_report") else {},
+            "audit": s.audit_rows(80)}
+
+
+class PauseIn(BaseModel):
+    conversation_id: int
+    paused: bool
+
+
+class ItemIn(BaseModel):
+    item_id: str
+    price: int
+    floor_price: int
+    prep_minutes: int
+    daily_capacity: int
+    available_today: bool
+
+
+class RulesIn(BaseModel):
+    rules: dict
+
+
+@app.post("/api/pause")
+def pause(body: PauseIn):
+    store().set_paused(body.conversation_id, body.paused)
+    return {"ok": True}
+
+
+@app.post("/api/menu/item")
+def menu_item(body: ItemIn):
+    s = store()
+    item = s.menu_item(body.item_id)
+    if not item:
+        raise HTTPException(404, "no such item")
+    if body.floor_price > body.price or body.price <= 0 or body.prep_minutes <= 0 or body.daily_capacity < 0:
+        raise HTTPException(400, "floor must be <= price; price and prep > 0; capacity >= 0")
+    item.update(price=body.price, floor_price=body.floor_price, prep_minutes=body.prep_minutes,
+                daily_capacity=body.daily_capacity, available_today=body.available_today)
+    s.upsert_menu_item(item)
+    s.audit("chef", "edit_menu", "menu_item", 0, f"{body.item_id} price {body.price} floor {body.floor_price}")
+    return {"ok": True}
+
+
+ALLOWED_RULES = {"shop.name", "chat.signature", "chat.greeting", "chat.tone", "chat.language", "chat.templates",
+                 "negotiation.style", "negotiation.max_discount_pct", "negotiation.max_rounds",
+                 "kitchen.hours", "kitchen.buffer_minutes", "kitchen.max_parallel_orders",
+                 "delivery.areas", "delivery.pickup_allowed"}
+
+
+@app.post("/api/rules")
+def rules(body: RulesIn):
+    s = store()
+    for k, v in body.rules.items():
+        if k in ALLOWED_RULES:
+            s.set_rule(k, v)
+    s.audit("chef", "edit_rules", "rules", 0, ", ".join(body.rules.keys())[:80])
+    return {"ok": True}
+
+
+@app.post("/api/seed")
+def seed():
+    s = store()
+    out = {}
+    for line in DEMO_LINES:
+        out = agent.handle_inbound(s, "0300-1112222", "Sana", line, channel="sim")
+    if out.get("order_id"):
+        agent.chef_decide(s, out["order_id"], "confirm", eta_minutes=40)
+    agent.handle_inbound(s, "0321-5556666", "Bilal", "haleem hai aaj? 3 portion 1000 mein", channel="sim")
+    return {"ok": True}
 
 
 @app.get("/api/messages/{conv_id}")

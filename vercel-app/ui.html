@@ -3,185 +3,464 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KaamCrew · Chef dashboard</title>
+<title>Amna's Kitchen · KaamCrew</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --ink:#132B2D; --teal:#1C4042; --amber:#F0A634; --green:#25D366; --bg:#EEF3F1; --muted:#6b7c7d; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:'Plus Jakarta Sans', -apple-system, 'Segoe UI', sans-serif; background:var(--bg); color:var(--ink); }
-  .top { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background:linear-gradient(120deg,#132B2D,#1C4042 60%,#235052); color:#fff; padding:14px 20px; }
-  .brand { display:flex; align-items:center; gap:12px; } .logo { width:40px; height:40px; border-radius:12px; background:var(--amber); color:var(--ink); display:grid; place-items:center; font-weight:800; font-size:20px; }
-  .brand .t { font-weight:800; font-size:18px; } .brand .s { font-size:12px; opacity:.75; }
-  .pill { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; padding:6px 10px; border-radius:999px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.14); margin-left:6px; }
-  .pill i { width:8px; height:8px; border-radius:50%; background:#8aa0a1; } .pill.on i { background:#3DDC84; } .pill.warn i { background:var(--amber); }
-  .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; padding:12px 20px 0; }
-  .kpi { background:#fff; border-radius:14px; padding:12px 14px; border-left:5px solid var(--c,#F0A634); }
-  .kpi .n { font-size:26px; font-weight:800; } .kpi .l { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; font-weight:600; }
-  main { display:grid; grid-template-columns:1.1fr 1.3fr 1fr; gap:14px; padding:14px 20px 30px; }
-  .panel { background:#fff; border-radius:16px; padding:14px; border:1px solid rgba(19,43,45,.06); box-shadow:0 1px 3px rgba(19,43,45,.06); min-height:200px; }
-  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.6px; color:#3f5254; margin:0 0 10px; }
-  input, select, textarea { font:inherit; padding:9px 10px; border:1px solid rgba(19,43,45,.16); border-radius:10px; width:100%; }
-  button { font:inherit; font-weight:700; padding:10px 14px; border-radius:10px; border:1px solid rgba(19,43,45,.14); background:#fff; color:var(--ink); cursor:pointer; min-height:40px; }
-  button.p { background:var(--green); border:none; color:#0b3d22; } button.a { background:var(--amber); border:none; } button.r { background:#fde8e8; border-color:#f3b4b4; color:#8a1f1f; }
-  button:disabled { opacity:.5; cursor:wait; }
-  .row { display:flex; gap:8px; margin-bottom:8px; } .row > * { flex:1; }
-  .chat { background:#E5DDD5; border-radius:12px; padding:10px; height:380px; overflow:auto; display:flex; flex-direction:column; gap:6px; }
-  .b { max-width:85%; padding:8px 11px; border-radius:12px; font-size:13.5px; background:#fff; align-self:flex-start; border-bottom-left-radius:3px; white-space:pre-wrap; }
-  .b.out { background:#DCF8C6; align-self:flex-end; border-bottom-right-radius:3px; border-bottom-left-radius:12px; }
-  .b .why { display:block; font-size:10.5px; color:var(--muted); margin-top:3px; }
-  .quick button { font-weight:500; font-size:12.5px; text-align:left; width:100%; margin-bottom:6px; min-height:34px; }
-  .card { border:1px solid rgba(19,43,45,.1); border-radius:14px; padding:12px; margin-bottom:10px; background:#fff; }
-  .card.await { border-color:var(--amber); background:#FFFBF3; }
-  .card .hd { display:flex; justify-content:space-between; align-items:baseline; } .card .hd b { font-size:15px; } .card .hd .rs { font-weight:800; }
-  .chip { display:inline-block; font-size:11px; font-weight:600; padding:3px 8px; border-radius:999px; background:#EEF3F1; margin:4px 4px 0 0; }
-  .chip.g { background:#DFF5E3; color:#1b6b34; } .chip.y { background:#FFF1D6; color:#8a5a00; } .chip.r { background:#fde8e8; color:#8a1f1f; } .chip.bl { background:#E3ECF8; color:#1f4f8a; }
-  .cart { font-size:13px; color:#2b3f41; margin:6px 0; }
-  .acts { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:8px; }
-  .menu-item { display:grid; grid-template-columns:1fr 70px 70px auto; gap:6px; align-items:center; padding:8px 0; border-bottom:1px solid #F3F6F5; font-size:13px; }
-  .menu-item.off { opacity:.55; }
-  .muted { color:var(--muted); font-size:12px; }
-  .msg { background:#DFF5E3; border:1px solid #bfe6c7; color:#1b6b34; border-radius:10px; padding:8px 10px; font-size:13px; margin-bottom:8px; display:none; }
-  .empty { color:var(--muted); font-size:13px; text-align:center; padding:20px 0; }
-  @media (max-width: 980px) { main { grid-template-columns:1fr; } .kpis { grid-template-columns:1fr 1fr; } .chat { height:300px; } }
+* { box-sizing:border-box; }
+body { margin:0; font-family:'Plus Jakarta Sans', -apple-system, 'Segoe UI', sans-serif; background:#EEF3F1; color:#132B2D; font-size:14px; }
+button, input, select, textarea { font-family:inherit; font-size:14px; }
+.layout { display:flex; min-height:100vh; }
+.side { width:0; overflow:hidden; background:#132B2D; color:#E7EFEE; transition:width .2s; flex:none; }
+.side.open { width:300px; padding:70px 22px 20px; }
+.side h3 { margin:0 0 14px; font-size:18px; }
+.side button { width:100%; margin-bottom:10px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.18); color:#E7EFEE; border-radius:10px; padding:10px; font-weight:600; cursor:pointer; }
+.side button:hover { background:rgba(240,166,52,.25); border-color:#F0A634; }
+.side p { font-size:13px; opacity:.75; }
+.sidebtn { position:fixed; left:10px; top:10px; z-index:9; background:#fff; border:1px solid rgba(19,43,45,.14); border-radius:8px; width:34px; height:34px; cursor:pointer; font-size:16px; }
+.wrap { flex:1; max-width:1400px; margin:0 auto; padding:10px 24px 40px; min-width:0; }
+
+/* top bar */
+.dk-top { display:flex; align-items:center; justify-content:space-between; gap:16px; background:linear-gradient(120deg,#132B2D 0%,#1C4042 60%,#235052 100%); color:#fff; border-radius:18px; padding:16px 22px; margin:0 0 14px 44px; box-shadow:0 10px 30px rgba(19,43,45,.18); }
+.dk-brand { display:flex; align-items:center; gap:14px; }
+.dk-logo { width:46px; height:46px; border-radius:14px; background:#F0A634; color:#132B2D; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:22px; box-shadow:inset 0 -3px 0 rgba(0,0,0,.15); }
+.dk-brand .t { font-size:20px; font-weight:800; letter-spacing:-.2px; line-height:1.1; }
+.dk-brand .s { font-size:12px; opacity:.75; margin-top:2px; }
+.dk-pills { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+.dk-pill { display:inline-flex; align-items:center; gap:7px; font-size:12px; font-weight:600; padding:6px 11px; border-radius:999px; background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.14); }
+.dk-pill .d { width:8px; height:8px; border-radius:50%; background:#8aa0a1; }
+.dk-pill .d.on { background:#3DDC84; box-shadow:0 0 0 4px rgba(61,220,132,.18); }
+.dk-pill .d.warn { background:#F0A634; }
+/* kpis */
+.dk-kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:6px; }
+.dk-kpi { background:#fff; border-radius:16px; padding:14px 16px; border:1px solid rgba(19,43,45,.06); box-shadow:0 1px 3px rgba(19,43,45,.06); position:relative; overflow:hidden; }
+.dk-kpi:before { content:""; position:absolute; left:0; top:0; bottom:0; width:5px; background:var(--c,#F0A634); }
+.dk-kpi .n { font-size:28px; font-weight:800; letter-spacing:-.5px; line-height:1; }
+.dk-kpi .l { font-size:12px; color:#6b7c7d; margin-top:6px; font-weight:600; text-transform:uppercase; letter-spacing:.4px; }
+.dk-kpi .h { font-size:12px; color:#2b3f41; margin-top:4px; }
+/* tabs */
+.tabs { display:inline-flex; gap:4px; background:#E1E9E6; padding:4px; border-radius:12px; margin:12px 0 14px; }
+.tabs button { border:0; background:transparent; border-radius:9px; padding:7px 16px; font-weight:600; color:#3f5254; cursor:pointer; }
+.tabs button.on { background:#fff; color:#132B2D; box-shadow:0 1px 3px rgba(19,43,45,.12); }
+.tab { display:none; } .tab.on { display:block; }
+/* buttons */
+.btn { border-radius:10px; font-weight:600; border:1px solid rgba(19,43,45,.14); background:#fff; color:#132B2D; padding:10px 14px; min-height:44px; cursor:pointer; width:100%; }
+.btn:hover { border-color:#F0A634; background:#FFF7E8; }
+.btn.p { background:#25D366; border:none; color:#0b3d22; } .btn.p:hover { background:#1fbf5b; }
+.btn.sm { min-height:34px; padding:6px 10px; font-size:13px; }
+.btn:disabled { opacity:.5; cursor:wait; }
+.in { width:100%; padding:10px 12px; border:1px solid rgba(19,43,45,.16); border-radius:10px; background:#fff; }
+.cols { display:grid; gap:12px; } .cols.c2 { grid-template-columns:1fr 1fr; } .cols.c4 { grid-template-columns:repeat(4,1fr); }
+.cols.board { grid-template-columns:2.4fr 1.2fr; }
+/* board */
+.dk-colhead { display:flex; align-items:center; justify-content:space-between; font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:#3f5254; padding:10px 12px; margin-bottom:10px; border-radius:12px; background:#fff; border-top:4px solid var(--c,#9fb3b4); box-shadow:0 1px 3px rgba(19,43,45,.06); }
+.dk-badge { background:#EEF3F1; color:#132B2D; border-radius:999px; padding:1px 9px; font-size:12px; font-weight:800; }
+.dk-colhead.await { background:#FFF4DF; color:#7a4b00; } .dk-colhead.await .dk-badge { background:#F0A634; color:#132B2D; }
+.dk-card { background:#fff; border-radius:16px; padding:14px 14px 12px; margin-bottom:10px; box-shadow:0 1px 3px rgba(19,43,45,.07); border:1px solid rgba(19,43,45,.06); transition:box-shadow .15s; cursor:pointer; }
+.dk-card:hover { box-shadow:0 6px 18px rgba(19,43,45,.12); }
+.dk-card.await { border:1.5px solid #F0A634; box-shadow:0 8px 24px rgba(240,166,52,.22); background:linear-gradient(180deg,#FFFBF3,#fff); }
+.dk-card.sel { outline:2px solid #132B2D; }
+.dk-card .head { display:flex; align-items:center; gap:10px; }
+.dk-av { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:14px; color:#fff; flex:none; }
+.dk-card .name { font-weight:700; font-size:15px; line-height:1.1; } .dk-card .phone { color:#8a9a9b; font-size:11px; margin-top:2px; }
+.dk-card .price { margin-left:auto; text-align:right; } .dk-card .price .v { font-weight:800; font-size:17px; } .dk-card .price .f { font-size:10px; color:#8a9a9b; }
+.dk-card .items { font-size:13px; color:#2b3f41; margin:10px 0 8px; font-weight:500; }
+.dk-card .chips { display:flex; flex-wrap:wrap; gap:4px; }
+.dk-card .meta { display:flex; justify-content:space-between; font-size:12px; color:#6b7c7d; margin-top:8px; }
+.dk-card .last { font-size:12px; color:#3f5254; margin-top:8px; padding:7px 9px; background:#F3F6F5; border-radius:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-left:3px solid #D5DEDC; }
+.dk-card.await .last { background:#FFF4DF; border-left-color:#F0A634; }
+.dk-pulse { display:inline-block; width:8px; height:8px; border-radius:50%; background:#F0A634; margin-right:6px; box-shadow:0 0 0 0 rgba(240,166,52,.6); animation:dkpulse 1.4s infinite; }
+@keyframes dkpulse { 0%{box-shadow:0 0 0 0 rgba(240,166,52,.6)} 70%{box-shadow:0 0 0 8px rgba(240,166,52,0)} 100%{box-shadow:0 0 0 0 rgba(240,166,52,0)} }
+.dk-chip { display:inline-block; border-radius:999px; padding:2px 9px; font-size:11px; font-weight:700; line-height:16px; }
+.dk-chip.green { background:#DFF5E3; color:#1b6b34; } .dk-chip.amber { background:#FDEBC8; color:#8a5a00; } .dk-chip.red { background:#FBE0DD; color:#9b2a1f; }
+.dk-chip.grey { background:#E8EDEC; color:#4b5c5e; } .dk-chip.blue { background:#DDEBFA; color:#1f4f8a; } .dk-chip.ink { background:#132B2D; color:#fff; }
+.dk-empty { color:#8a9a9b; font-size:13px; padding:22px 10px; text-align:center; border:1.5px dashed #D5DEDC; border-radius:14px; background:rgba(255,255,255,.5); }
+/* chat */
+.dk-chatwrap { border-radius:18px; overflow:hidden; box-shadow:0 8px 28px rgba(19,43,45,.14); border:1px solid rgba(19,43,45,.08); }
+.dk-chathead { background:#075E54; color:#fff; padding:10px 14px; display:flex; align-items:center; gap:10px; }
+.dk-chathead .n { font-weight:700; font-size:14px; } .dk-chathead .s { font-size:11px; opacity:.8; } .dk-chathead .r { margin-left:auto; font-size:11px; opacity:.85; }
+.dk-panel { background-color:#E5DDD5; background-image:radial-gradient(rgba(255,255,255,.35) 1px, transparent 1px), radial-gradient(rgba(19,43,45,.05) 1px, transparent 1px); background-size:22px 22px,22px 22px; background-position:0 0,11px 11px; padding:14px 14px 10px; min-height:420px; max-height:520px; overflow-y:auto; }
+.dk-day { text-align:center; margin:2px 0 10px; } .dk-day span { background:#fff; color:#5b6b6c; font-size:11px; padding:3px 10px; border-radius:8px; box-shadow:0 1px 1px rgba(0,0,0,.08); }
+.dk-row { display:flex; flex-direction:column; margin:3px 0; } .dk-row.cust { align-items:flex-end; } .dk-row.agent { align-items:flex-start; }
+.dk-bubble { max-width:80%; padding:7px 10px 6px; border-radius:10px; font-size:14px; line-height:1.4; box-shadow:0 1px 1px rgba(0,0,0,.10); word-wrap:break-word; white-space:pre-wrap; color:#111; }
+.dk-bubble.cust { background:#DCF8C6; border-top-right-radius:2px; } .dk-bubble.agent { background:#fff; border-top-left-radius:2px; }
+.dk-bubble.chef { background:#FFF1D6; border-top-left-radius:2px; border:1px solid #F7D9A3; }
+.dk-bubble .ts { display:block; text-align:right; font-size:10px; color:#7c8b8c; margin-top:3px; } .dk-bubble .ts .tick { color:#4FC3F7; margin-left:3px; }
+.dk-sub { font-size:11px; color:#4b5c5e; margin:2px 4px 6px; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.dk-sub .why { background:rgba(19,43,45,.06); padding:1px 8px; border-radius:6px; } .dk-sub .src.fb { color:#9b2a1f; font-weight:600; }
+.chatform { display:flex; gap:8px; margin-top:10px; } .chatform .in { flex:5; } .chatform .btn { flex:1; width:auto; }
+/* activity */
+.dk-flow { display:flex; align-items:stretch; gap:10px; margin:6px 0 16px; }
+.dk-node { flex:1; background:#fff; border-radius:16px; padding:14px 16px; border:2px solid transparent; box-shadow:0 1px 3px rgba(19,43,45,.07); }
+.dk-node.active { border-color:#F0A634; background:linear-gradient(180deg,#FFF7E8,#fff); box-shadow:0 8px 20px rgba(240,166,52,.2); }
+.dk-node .k { font-size:11px; color:#8a9a9b; font-weight:700; text-transform:uppercase; letter-spacing:.5px; } .dk-node .t { font-size:16px; font-weight:800; margin-top:2px; } .dk-node .s { font-size:12px; color:#5b6b6c; margin-top:4px; }
+.dk-arrow { align-self:center; color:#9fb3b4; font-size:20px; font-weight:800; }
+.dk-log { background:#fff; border-radius:14px; border:1px solid rgba(19,43,45,.06); overflow:hidden; }
+.dk-logrow { display:grid; grid-template-columns:64px 120px 140px 1fr; gap:10px; padding:9px 14px; font-size:13px; border-bottom:1px solid #EEF3F1; align-items:center; }
+.dk-logrow:last-child { border-bottom:none; } .dk-logrow .t { color:#8a9a9b; font-size:12px; } .dk-logrow .a { font-weight:700; }
+.dk-logrow .a.customer_agent { color:#1f4f8a; } .dk-logrow .a.guard { color:#9b2a1f; } .dk-logrow .a.chef { color:#8a5a00; }
+.dk-logrow .r { color:#3f5254; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* menu */
+.dk-menu { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:12px; }
+.dk-item { background:#fff; border-radius:16px; padding:14px; border:1px solid rgba(19,43,45,.06); box-shadow:0 1px 3px rgba(19,43,45,.06); } .dk-item.off { opacity:.55; }
+.dk-item .n { font-weight:800; font-size:15px; display:flex; justify-content:space-between; } .dk-item .d { font-size:12px; color:#6b7c7d; margin:4px 0 8px; min-height:16px; } .dk-item .row { display:flex; gap:6px; flex-wrap:wrap; }
+.dk-bar { height:6px; background:#EEF3F1; border-radius:4px; margin-top:10px; overflow:hidden; } .dk-bar i { display:block; height:100%; background:#F0A634; border-radius:4px; }
+.dk-item .cap { font-size:11px; color:#8a9a9b; margin-top:4px; display:flex; justify-content:space-between; }
+.dk-rules { display:flex; flex-wrap:wrap; gap:8px; } .dk-rule { background:#fff; border-radius:10px; padding:6px 10px; font-size:12px; border:1px solid rgba(19,43,45,.08); }
+.dk-h { font-size:13px; font-weight:800; color:#3f5254; text-transform:uppercase; letter-spacing:.6px; margin:14px 0 8px; }
+details { background:#fff; border-radius:14px; border:1px solid rgba(19,43,45,.08); padding:0 16px; margin-bottom:10px; }
+summary { cursor:pointer; font-weight:700; padding:12px 0; }
+table.ed { width:100%; border-collapse:collapse; font-size:13px; } table.ed th { text-align:left; font-size:11px; color:#8a9a9b; text-transform:uppercase; padding:6px 4px; } table.ed td { padding:4px; } table.ed input { width:100%; padding:7px 8px; border:1px solid rgba(19,43,45,.16); border-radius:8px; }
+.grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; } .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+label.l { display:block; font-size:12px; color:#3f5254; font-weight:600; margin:8px 0 4px; }
+/* drawer */
+.dk-drawer { background:#fff; border-radius:18px; padding:16px 18px; border:1px solid rgba(19,43,45,.08); box-shadow:0 10px 30px rgba(19,43,45,.12); }
+.dk-drawer .hd { display:flex; align-items:center; gap:12px; } .dk-drawer .hd .n { font-weight:800; font-size:18px; } .dk-drawer .hd .p { font-size:12px; color:#8a9a9b; }
+.dk-cart { width:100%; border-collapse:collapse; font-size:13px; margin-top:6px; } .dk-cart th { text-align:left; font-size:11px; color:#8a9a9b; text-transform:uppercase; letter-spacing:.4px; padding:6px 4px; border-bottom:1px solid #EEF3F1; }
+.dk-cart td { padding:8px 4px; border-bottom:1px solid #F3F6F5; } .dk-cart .r { text-align:right; }
+.dk-total { display:flex; align-items:center; justify-content:space-between; margin-top:10px; padding:10px 12px; background:#F3F6F5; border-radius:12px; } .dk-total .v { font-weight:800; font-size:18px; }
+.dk-msgbox { background:#DFF5E3; border:1px solid #bfe6c7; color:#1b6b34; border-radius:12px; padding:10px 12px; font-size:13px; margin:8px 0; }
+.dk-timeline { display:flex; gap:6px; margin:10px 0 4px; } .dk-step { flex:1; text-align:center; font-size:11px; color:#8a9a9b; padding-top:8px; border-top:4px solid #E1E9E6; border-radius:3px; }
+.dk-step.done { border-top-color:#25D366; color:#132B2D; font-weight:600; } .dk-step .t { display:block; font-size:10px; color:#8a9a9b; font-weight:400; }
+.subtabs { display:flex; gap:4px; border-bottom:1px solid #EEF3F1; margin:6px 0 10px; } .subtabs button { border:0; background:none; padding:8px 12px; font-weight:600; color:#6b7c7d; cursor:pointer; border-bottom:2px solid transparent; } .subtabs button.on { color:#132B2D; border-bottom-color:#F0A634; }
+.info { background:#E3ECF8; color:#1f4f8a; border-radius:10px; padding:10px 12px; font-size:13px; margin:8px 0; }
+.toast { position:fixed; right:20px; bottom:20px; background:#132B2D; color:#fff; padding:12px 16px; border-radius:12px; font-size:13px; max-width:360px; box-shadow:0 10px 30px rgba(0,0,0,.25); display:none; z-index:20; }
+.x { background:none; border:1px solid rgba(19,43,45,.14); border-radius:8px; width:34px; height:34px; cursor:pointer; margin-left:auto; }
+@media (max-width:900px) { .dk-kpis, .cols.c4, .cols.c2, .cols.board, .grid3, .grid2 { grid-template-columns:1fr 1fr; } .cols.board, .cols.c2 { grid-template-columns:1fr; } .dk-top { flex-direction:column; align-items:flex-start; } .dk-flow { flex-wrap:wrap; } .side.open { width:240px; } }
 </style>
 </head>
 <body>
-<div class="top">
-  <div class="brand"><div class="logo">A</div><div><div class="t" id="shop">Amna's Kitchen</div><div class="s">KaamCrew · Customer Agent for home chefs</div></div></div>
-  <div><span class="pill" id="pill-llm"><i></i>Assistant …</span><span class="pill warn" id="pill-wait"><i></i>0 awaiting you</span>
-    <button onclick="resetDemo()" style="margin-left:8px;min-height:32px;padding:6px 10px;font-size:12px">Reset demo</button></div>
-</div>
-<div class="kpis">
-  <div class="kpi" style="--c:#1f4f8a"><div class="n" id="k-chats">0</div><div class="l">Chats today</div></div>
-  <div class="kpi" style="--c:#F0A634"><div class="n" id="k-orders">0</div><div class="l">Orders</div></div>
-  <div class="kpi" style="--c:#2b8a3e"><div class="n" id="k-taps">0</div><div class="l">Your taps</div></div>
-  <div class="kpi" style="--c:#5b3fa0"><div class="n" id="k-rev">Rs 0</div><div class="l">Revenue confirmed</div></div>
-</div>
-<main>
-  <section class="panel">
-    <h2>Live chat · type as the customer</h2>
-    <div class="row"><input id="phone" value="0300-1112222" placeholder="Phone"><input id="cname" value="Sana" placeholder="Name (optional)"></div>
-    <div class="chat" id="chat"><div class="empty">No messages yet. Try a sample line below.</div></div>
-    <div class="row" style="margin-top:8px"><input id="text" placeholder="Message… (Enter to send)" style="flex:4" onkeydown="if(event.key==='Enter')sendChat()"><button class="p" id="sendbtn" onclick="sendChat()" style="flex:1">Send</button></div>
-    <div class="quick">
-      <button onclick="quick('biryani kitne ki hai? 2 plate chahiye, 900 mein do do')">1. biryani kitne ki hai? 2 plate chahiye, 900 mein do do</button>
-      <button onclick="quick('theek hai, Gulshan block 6, 8 baje')">2. theek hai, Gulshan block 6, 8 baje</button>
-      <button onclick="quick('Ahmed')">3. Ahmed</button>
-      <button onclick="quick('haleem hai aaj? 3 portion 1000 mein')">4. haleem hai aaj? 3 portion 1000 mein</button>
+<button class="sidebtn" onclick="document.getElementById('side').classList.toggle('open')" title="Menu">☰</button>
+<div class="layout">
+  <aside class="side" id="side">
+    <h3 id="side-shop">Amna's Kitchen</h3>
+    <button onclick="resetDemo()">Reset demo</button>
+    <button onclick="seedDemo()">Seed demo conversations</button>
+    <p>Tip: judges drive the Live chat tab; you confirm from Orders.</p>
+  </aside>
+  <div class="wrap">
+    <div class="dk-top">
+      <div class="dk-brand"><div class="dk-logo">A</div><div><div class="t" id="shop">Amna's Kitchen</div><div class="s">KaamCrew · Customer Agent for home chefs</div></div></div>
+      <div class="dk-pills" id="pills"></div>
     </div>
-  </section>
+    <div class="dk-kpis" id="kpis"></div>
+    <div class="tabs">
+      <button class="on" data-tab="orders" onclick="tab('orders')">Orders</button>
+      <button data-tab="chat" onclick="tab('chat')">Live chat</button>
+      <button data-tab="menu" onclick="tab('menu')">Menu &amp; rules</button>
+      <button data-tab="activity" onclick="tab('activity')">Activity</button>
+    </div>
 
-  <section class="panel">
-    <h2>Orders · you decide</h2>
-    <div class="msg" id="msg"></div>
-    <div id="orders"><div class="empty">Nothing yet. Start a chat.</div></div>
-    <h2 style="margin-top:14px">Open chats</h2>
-    <div id="convs"></div>
-  </section>
+    <section class="tab on" id="tab-orders">
+      <div class="cols" id="orders-cols">
+        <div id="board"></div>
+        <div id="drawer" hidden></div>
+      </div>
+    </section>
 
-  <section class="panel">
-    <h2>Menu · prices you control</h2>
-    <div class="menu-item muted" style="border:0;padding-bottom:0"><span>Item</span><span>Price</span><span>Floor</span><span></span></div>
-    <div id="menu"></div>
-    <p class="muted" style="margin-top:12px">Changes apply to the very next reply. Floor price is never crossed by the assistant.</p>
-  </section>
-</main>
+    <section class="tab" id="tab-chat">
+      <div class="cols" style="grid-template-columns:1fr 2.6fr">
+        <div>
+          <div class="dk-h">Who is typing?</div>
+          <select class="in" id="pick" onchange="pickChange()"></select>
+          <div id="newcust" style="margin-top:8px">
+            <label class="l">Phone</label><input class="in" id="phone" value="0300-1234567">
+            <label class="l">Name (optional)</label><input class="in" id="cname" value="">
+          </div>
+          <div class="dk-h">Try a sample order</div>
+          <div id="quick"></div>
+          <p style="font-size:12px;color:#6b7c7d">Type as a customer would on WhatsApp. The agent replies within your rules and shows why under each message.</p>
+        </div>
+        <div>
+          <div id="chatbox"></div>
+          <form class="chatform" onsubmit="event.preventDefault(); sendChat();">
+            <input class="in" id="text" placeholder="Type as the customer…" autocomplete="off">
+            <button class="btn p" id="sendbtn" type="submit">Send</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab" id="tab-menu">
+      <details><summary>🍛 Edit menu (prices, floor, prep, capacity, availability)</summary>
+        <table class="ed" id="edtable"></table>
+        <div style="padding:10px 0"><button class="btn p" style="width:auto" onclick="saveMenu()">Save menu</button></div>
+      </details>
+      <details><summary>🏠 Shop profile &amp; greeting</summary>
+        <div class="grid2">
+          <div><label class="l">Shop name</label><input class="in" id="r-shop"></div>
+          <div><label class="l">Signature (end of every message)</label><input class="in" id="r-sig"></div>
+        </div>
+        <label class="l">Greeting for a new customer</label><textarea class="in" id="r-greet" rows="2"></textarea>
+        <div class="grid2">
+          <div><label class="l">Tone</label><select class="in" id="r-tone"><option>warm</option><option>professional</option><option>playful</option></select></div>
+          <div><label class="l">Language</label><select class="in" id="r-lang"><option value="roman_urdu">roman urdu</option><option value="english">english</option><option value="mixed">mixed</option></select></div>
+        </div>
+        <label class="l">Quick replies (one per line)</label><textarea class="in" id="r-tpl" rows="3"></textarea>
+        <div style="padding:10px 0"><button class="btn p" style="width:auto" onclick="saveProfile()">Save profile</button></div>
+      </details>
+      <details><summary>⚙️ Edit rules (negotiation, delivery, hours)</summary>
+        <div class="grid3">
+          <div><label class="l">Negotiation style</label><select class="in" id="r-style"><option value="bundle_first">bundle first</option><option value="firm">firm</option><option value="flexible">flexible</option></select></div>
+          <div><label class="l">Max discount %</label><input class="in" type="number" id="r-disc"></div>
+          <div><label class="l">Max rounds before asking you</label><input class="in" type="number" id="r-rounds"></div>
+          <div><label class="l">Kitchen hours (HH:MM-HH:MM)</label><input class="in" id="r-hours"></div>
+          <div><label class="l">Buffer minutes</label><input class="in" type="number" id="r-buf"></div>
+          <div><label class="l">Orders at once</label><input class="in" type="number" id="r-par"></div>
+        </div>
+        <label class="l">Delivery areas and fees (JSON, e.g. {"Gulshan":150})</label><input class="in" id="r-areas">
+        <label class="l"><input type="checkbox" id="r-pickup"> Pickup allowed</label>
+        <div style="padding:10px 0"><button class="btn p" style="width:auto" onclick="saveRules()">Save rules</button></div>
+      </details>
+      <div class="dk-h">Today's menu</div>
+      <div class="dk-menu" id="menucards"></div>
+      <div class="dk-h">How your assistant sells today</div>
+      <div class="dk-rules" id="rulesum"></div>
+      <p style="font-size:12px;color:#6b7c7d">Change any of these in “Shop profile &amp; greeting” and “Edit rules” above.</p>
+    </section>
+
+    <section class="tab" id="tab-activity">
+      <div class="dk-flow" id="flow"></div>
+      <div class="dk-h">Day report</div>
+      <div class="dk-kpis" id="report"></div>
+      <div class="dk-rules" id="topitems" style="margin-top:10px"></div>
+      <div class="dk-h">What happened · and why</div>
+      <div class="dk-log" id="log"></div>
+    </section>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
 
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const STATE = {new:"new", browsing:"browsing menu", asking:"asking", building_cart:"building order", negotiating:"negotiating price",
+const STATE = {new:"new", browsing:"browsing menu", asking:"asking a question", building_cart:"building order", negotiating:"negotiating price",
   collecting_details:"getting delivery details", ready_for_chef:"sent to you", awaiting_chef:"waiting for you", confirmed:"confirmed",
   rejected:"declined", closed:"done", blocked:"blocked", countered:"countered", delivered:"delivered"};
-let S = null, currentConv = null, busy = false;
+const CHIPC = {negotiating:"blue", collecting_details:"blue", awaiting_chef:"amber", ready_for_chef:"amber", confirmed:"green", delivered:"green", rejected:"red", blocked:"red", countered:"amber"};
+const AGENT = {customer_agent:"Customer Agent", guard:"Guard", chef:"You", system:"System"};
+const ACTIONS = {reply:"replied", handoff:"sent order to you", enforce:"applied rule", block:"blocked chat", confirm:"confirmed order", counter:"sent counter", reject:"declined order", delivered:"marked delivered", take_over:"took over chat", hand_back:"handed back to assistant", edit_menu:"edited menu", edit_rules:"edited rules", edit_profile:"edited profile"};
+const DEMO = ["biryani kitne ki hai? 2 plate chahiye, 900 mein do do", "theek hai, Gulshan block 6, 8 baje", "Ahmed"];
+const NEG = ["browsing", "asking", "building_cart", "negotiating", "collecting_details", "new"];
+const AVC = ["#1f4f8a", "#2b8a3e", "#8a5a00", "#5b3fa0", "#9b2a1f", "#1C4042"];
+let S = null, sel = null, lastMsg = null, busy = false, curTab = "orders", subtab = "confirm", lastTurn = new Set();
+
+const av = (n, size=36) => { const c = AVC[(n || "?").charCodeAt(0) % AVC.length]; return `<div class="dk-av" style="background:${c};width:${size}px;height:${size}px">${esc((n || "?")[0].toUpperCase())}</div>`; };
+const chip = (t, c="grey") => `<span class="dk-chip ${c}">${esc(t)}</span>`;
+const stateChip = s => chip(STATE[s] || s, CHIPC[s] || "grey");
+const pretty = s => STATE[s] || String(s || "").replace(/_/g, " ");
+const ago = ts => { if (!ts) return "—"; const m = Math.max(0, Math.floor((Date.now() - new Date(String(ts).replace(" ", "T"))) / 60000)); return m < 1 ? "just now" : m + " min ago"; };
+const hhmm = v => { if (!v) return ""; const r = String(v).replace("T", " "); return r.length >= 16 && r[4] === "-" ? r.slice(11, 16) : r; };
+const fmtTime = v => { if (!v) return ""; const m = String(v).match(/(\d{1,2}):(\d{2})/); if (!m) return v; let h = +m[1]; return `${h % 12 || 12}:${m[2]} ${h >= 12 ? "PM" : "AM"}`; };
+const itemsLine = cart => cart && cart.length ? cart.map(c => `${c.name || c.item_id} × ${c.qty || 1}` + ((c.add_ons || []).length ? ` (+${c.add_ons.map(a => a.name).join(", ")})` : "")).join(" · ") : "no items yet";
+const marginChip = (t, f) => t > f ? chip(`+Rs ${t - f} over floor`, "green") : t === f ? chip("at floor", "amber") : chip(`Rs ${f - t} under floor`, "red");
+function cartTotals(cart, fee) { let t = fee, f = fee; for (const c of cart) { const q = +c.qty || 1, u = +c.unit_price || 0, ad = (c.add_ons || []).reduce((a, x) => a + (+x.price || 0), 0); t += q * u + ad; const it = S.menu.find(m => m.id === c.item_id); f += q * (it ? it.floor_price : u) + ad; } return [t, f]; }
 
 async function api(path, body) {
-  const r = await fetch(path, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)} : {});
-  if (!r.ok) { const t = await r.text(); throw new Error(t); }
+  const r = await fetch(path, body !== undefined ? {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)} : {});
+  if (!r.ok) throw new Error((await r.text()).slice(0, 200));
   return r.json();
 }
-function flash(t) { const m = $("msg"); m.textContent = t; m.style.display = "block"; setTimeout(() => m.style.display = "none", 6000); }
+function toast(t) { const e = $("toast"); e.textContent = t; e.style.display = "block"; clearTimeout(e._t); e._t = setTimeout(() => e.style.display = "none", 5000); }
+function tab(t) { curTab = t; document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t)); document.querySelectorAll(".tab").forEach(s => s.classList.toggle("on", s.id === "tab-" + t)); if (t === "chat") loadChat(); }
 
 async function refresh() {
   try { S = await api("/api/state"); } catch (e) { return; }
-  $("shop").textContent = S.shop;
-  const p = $("pill-llm"); p.className = "pill " + (S.llm ? "on" : ""); p.innerHTML = "<i></i>" + (S.llm ? "Assistant online" : "Assistant offline (rules only)");
   const waiting = S.orders.filter(o => o.status === "awaiting_chef").length;
-  $("pill-wait").innerHTML = "<i></i>" + waiting + " awaiting you";
-  $("k-chats").textContent = S.counts.conversations || 0; $("k-orders").textContent = S.counts.orders || 0;
-  $("k-taps").textContent = S.counts.chef_actions || 0; $("k-rev").textContent = "Rs " + ((S.report && S.report.revenue) || 0);
-  renderOrders(); renderConvs(); renderMenu(); loadChat();
+  $("shop").textContent = S.shop; $("side-shop").textContent = S.shop; document.title = S.shop + " · KaamCrew";
+  $("pills").innerHTML = pill(S.llm, S.llm ? "Assistant online" : "Assistant offline") + pill(false, "WhatsApp: demo mode", true) + pill(waiting > 0, waiting + " awaiting you", true);
+  const auto = S.counts.auto_replies || 0;
+  $("kpis").innerHTML = kpis([["Chats today", S.counts.conversations || 0, "handled by your assistant", "#1f4f8a"], ["Orders", S.counts.orders || 0, `${waiting} waiting for you`, "#F0A634"],
+    ["Your taps", S.counts.chef_actions || 0, "that is all you did", "#2b8a3e"], ["Replies sent", auto, `≈ ${auto * 2} min of typing saved`, "#5b3fa0"]]);
+  renderBoard(); renderDrawer(); renderMenu(); renderActivity(); renderPicker(); if (curTab === "chat") loadChat();
 }
+const pill = (on, t, warn) => `<span class="dk-pill"><span class="d ${on ? "on" : warn ? "warn" : ""}"></span>${esc(t)}</span>`;
+const kpis = rows => rows.map(([l, n, h, c]) => `<div class="dk-kpi" style="--c:${c}"><div class="n">${n}</div><div class="l">${esc(l)}</div><div class="h">${esc(h)}</div></div>`).join("");
 
-function renderOrders() {
-  const box = $("orders"); const order = ["awaiting_chef", "countered", "confirmed", "delivered", "rejected"];
-  const os = [...S.orders].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || b.id - a.id);
-  if (!os.length) { box.innerHTML = '<div class="empty">Nothing yet. Start a chat.</div>'; return; }
-  box.innerHTML = os.map(o => {
-    const items = o.items.map(i => `${i.name || i.item_id} × ${i.qty}`).join(", ");
-    const margin = o.total - (o.floor_total || 0);
-    const chips = `<span class="chip ${o.status === "awaiting_chef" ? "y" : o.status === "confirmed" || o.status === "delivered" ? "g" : o.status === "rejected" ? "r" : "bl"}">${STATE[o.status] || o.status}</span>` +
-      (margin > 0 ? `<span class="chip g">+Rs ${margin} over floor</span>` : `<span class="chip y">at floor</span>`);
-    let acts = "";
-    if (o.status === "awaiting_chef") acts = `<div class="acts">
-        <button class="p" onclick="decide(${o.id},'confirm')">Confirm · <input id="eta${o.id}" value="40" style="width:44px;padding:2px 4px;display:inline"> min</button>
-        <button class="a" onclick="decide(${o.id},'counter')">Counter</button>
-        <button class="r" onclick="decide(${o.id},'reject')">Reject</button></div>`;
-    else if (o.status === "confirmed") acts = `<div class="acts"><button onclick="delivered(${o.id})">✅ Mark delivered</button><span class="muted">ready ${esc((o.ready_at || "").slice(-5))}</span></div>`;
-    return `<div class="card ${o.status === "awaiting_chef" ? "await" : ""}"><div class="hd"><b>${esc(o.name || o.phone)}</b><span class="rs">Rs ${o.total}</span></div>
-      <div class="muted">${esc(o.phone || "")}</div><div class="cart">${esc(items)}</div>${chips}${acts}</div>`;
-  }).join("");
+/* ---------- board ---------- */
+function convOf(id) { return S.conversations.find(c => c.id === id) || {}; }
+function renderBoard() {
+  const ordersByConv = {}; S.orders.forEach(o => { (ordersByConv[o.conversation_id] = ordersByConv[o.conversation_id] || []).push(o); });
+  const neg = S.conversations.filter(c => NEG.includes(c.state) && !(ordersByConv[c.id] || []).some(o => o.status === "awaiting_chef"));
+  const awaiting = S.orders.filter(o => o.status === "awaiting_chef");
+  const confirmed = S.orders.filter(o => ["confirmed", "delivered"].includes(o.status));
+  const lost = S.orders.filter(o => o.status === "rejected").map(o => ({...o, kind:"order"})).concat(S.conversations.filter(c => ["rejected", "blocked"].includes(c.state) && !(ordersByConv[c.id] || []).length));
+  const col = (title, color, items, render, empty, cls="") => `<div><div class="dk-colhead ${cls}" style="--c:${color}"><span>${title}</span><span class="dk-badge">${items.length}</span></div>${items.length ? items.map(render).join("") : `<div class="dk-empty">${empty}</div>`}</div>`;
+  $("board").innerHTML = `<div class="cols c4">` +
+    col("Negotiating", "#1f4f8a", neg, convCard, "No live chats. Try the Live chat tab.") +
+    col("Awaiting you", "#F0A634", awaiting, o => orderCard(o, true), "Nothing waiting. Enjoy the chai.", "await") +
+    col("Confirmed", "#2b8a3e", confirmed, o => orderCard(o), "No confirmed orders yet.") +
+    col("Rejected / lost", "#9b2a1f", lost, x => x.kind === "order" ? orderCard(x) : convCard(x), "Nothing lost today.") + `</div>`;
+  if (sel) $("orders-cols").classList.add("board"); else $("orders-cols").classList.remove("board");
 }
-
-function renderConvs() {
-  const cs = S.conversations.filter(c => !["closed"].includes(c.state));
-  $("convs").innerHTML = cs.length ? cs.map(c => `<div class="card" style="cursor:pointer" onclick="pick('${esc(c.phone)}','${esc(c.name === c.phone ? "" : c.name || "")}')">
-      <div class="hd"><b>${esc(c.name || c.phone)}</b><span class="chip ${c.state === "awaiting_chef" ? "y" : "bl"}">${STATE[c.state] || c.state}</span></div>
-      <div class="muted">${esc((c.last || "").slice(0, 90))}</div></div>`).join("") : '<div class="empty">No open chats.</div>';
+function convCard(c) {
+  const cart = c.cart || [], d = c.delivery || {}, [t, f] = cartTotals(cart, +d.fee || 0);
+  const isSel = sel && sel.kind === "conv" && sel.id === c.id;
+  return `<div class="dk-card ${isSel ? "sel" : ""}" onclick="select('conv',${c.id})"><div class="head">${av(c.name)}<div><div class="name">${esc(c.name || c.phone)}</div><div class="phone">${esc(c.phone)}</div></div><div class="price"><div class="v">Rs ${t}</div><div class="f">floor Rs ${f}</div></div></div>
+    <div class="items">${esc(itemsLine(cart))}</div><div class="chips">${cart.length ? marginChip(t, f) : ""}${stateChip(c.state)}${c.agent_paused ? chip("you are replying", "amber") : ""}</div>
+    <div class="meta"><span>${esc((d.mode || "").replace(/^\w/, s => s.toUpperCase()))}${d.area ? " · " + esc(d.area) : ""}${c.requested_time ? " · " + esc(fmtTime(c.requested_time)) : ""}</span><span>${ago(c.updated_at)}</span></div>
+    <div class="last">${esc(c.last || "")}</div></div>`;
 }
-
-function renderMenu() {
-  $("menu").innerHTML = S.menu.map(m => `<div class="menu-item ${m.available_today ? "" : "off"}">
-      <div><b>${esc(m.name)}</b><div class="muted">${m.sold_today}/${m.daily_capacity} sold · ${m.prep_minutes} min</div></div>
-      <input type="number" value="${m.price}" onchange="price('${m.id}', this.value, null)">
-      <input type="number" value="${m.floor_price}" onchange="price('${m.id}', null, this.value)">
-      <button style="min-height:34px;padding:6px 8px;font-size:12px" onclick="avail('${m.id}', ${m.available_today ? "false" : "true"})">${m.available_today ? "Sold out" : "Back on"}</button></div>`).join("");
+function orderCard(o, await_) {
+  const c = convOf(o.conversation_id), d = c.delivery || {};
+  const isSel = sel && sel.kind === "order" && sel.id === o.id;
+  return `<div class="dk-card ${await_ ? "await" : ""} ${isSel ? "sel" : ""}" onclick="select('order',${o.id})"><div class="head">${av(o.name)}<div><div class="name">${await_ ? '<span class="dk-pulse"></span>' : ""}${esc(o.name || o.phone)}</div><div class="phone">${esc(o.phone || "")}</div></div><div class="price"><div class="v">Rs ${o.total}</div><div class="f">floor Rs ${o.floor_total || 0}</div></div></div>
+    <div class="items">${esc(itemsLine(o.items))}</div><div class="chips">${marginChip(o.total, o.floor_total || 0)}${stateChip(o.status)}${o.status === "confirmed" ? chip("ready " + hhmm(o.ready_at), "green") : ""}</div>
+    <div class="meta"><span>${esc((d.mode || "").replace(/^\w/, s => s.toUpperCase()))}${d.area ? " · " + esc(d.area) : ""}${c.requested_time ? " · " + esc(fmtTime(c.requested_time)) : ""}</span><span>${ago(o.created_at)}</span></div>
+    <div class="last">${esc(c.last || "")}</div></div>`;
 }
+function select(kind, id) { sel = {kind, id}; lastMsg = null; subtab = "confirm"; renderBoard(); renderDrawer(); }
+function closeDrawer() { sel = null; lastMsg = null; renderBoard(); renderDrawer(); }
 
-function convFor(phone) { return S && S.conversations.find(c => c.phone === phone); }
+/* ---------- drawer ---------- */
+async function renderDrawer() {
+  const box = $("drawer");
+  if (!sel) { box.hidden = true; box.innerHTML = ""; return; }
+  const row = sel.kind === "order" ? S.orders.find(o => o.id === sel.id) : convOf(sel.id);
+  if (!row || !row.id) { sel = null; box.hidden = true; return; }
+  const conv = sel.kind === "order" ? convOf(row.conversation_id) : row;
+  const name = row.name || conv.name || conv.phone, phone = row.phone || conv.phone, status = sel.kind === "order" ? row.status : row.state;
+  const cart = sel.kind === "order" ? row.items : (conv.cart || []), d = conv.delivery || {}, fee = +d.fee || 0;
+  const [total, floor] = sel.kind === "order" ? [row.total, row.floor_total || 0] : cartTotals(cart, fee);
+  let h = `<div class="dk-drawer"><div class="hd">${av(name, 44)}<div><div class="n">${esc(name)}</div><div class="p">${esc(phone)} · ${stateChip(status)}</div></div><button class="x" onclick="closeDrawer()">✕</button></div>`;
+  if (lastMsg) h += `<div class="dk-msgbox">📲 Customer gets: “${esc(lastMsg)}”</div>`;
+  if (cart.length) {
+    h += `<table class="dk-cart"><tr><th>Item</th><th class="r">Qty</th><th class="r">Unit</th><th class="r">Rs</th></tr>` + cart.map(c => `<tr><td>${esc(c.name || c.item_id)}${(c.add_ons || []).length ? `<div style="font-size:11px;color:#8a9a9b">+ ${esc(c.add_ons.map(a => a.name).join(", "))}</div>` : ""}</td><td class="r">${c.qty || 1}</td><td class="r">${c.unit_price || 0}</td><td class="r">${(+c.qty || 1) * (+c.unit_price || 0)}</td></tr>`).join("") +
+      (fee ? `<tr><td>Delivery · ${esc(d.area || "")}</td><td></td><td></td><td class="r">${fee}</td></tr>` : "") + `</table>
+      <div class="dk-total"><div>${marginChip(total, floor)} <span style="font-size:12px;color:#6b7c7d">${esc((d.mode || "").replace(/^\w/, s => s.toUpperCase()))}${conv.requested_time ? " · " + esc(fmtTime(conv.requested_time)) : ""}</span></div><div class="v">Rs ${total}</div></div>`;
+  }
+  if (sel.kind === "order") {
+    const o = row, done = s => ["confirmed", "delivered"].includes(s);
+    const steps = [["Received", o.created_at, true], [["rejected", "countered"].includes(o.status) ? pretty(o.status) : "Confirmed", o.decided_at, done(o.status) || ["rejected", "countered"].includes(o.status)], ["Cooking", o.ready_at, done(o.status)], ["Delivered", o.status === "delivered" ? o.decided_at : null, o.status === "delivered"]];
+    h += `<div class="dk-timeline">${steps.map(([l, ts, ok]) => `<div class="dk-step ${ok ? "done" : ""}">${esc(l)}<span class="t">${ok && ts ? hhmm(ts) : "&nbsp;"}</span></div>`).join("")}</div>`;
+  }
+  if (sel.kind === "order" && row.status === "awaiting_chef") {
+    h += `<div class="dk-h">Your call</div><div class="subtabs">${["confirm", "counter", "reject"].map(t => `<button class="${subtab === t ? "on" : ""}" onclick="subtab='${t}';renderDrawer()">${t[0].toUpperCase() + t.slice(1)}</button>`).join("")}</div>`;
+    if (subtab === "confirm") h += `<label class="l">ETA minutes</label><input class="in" type="number" id="eta" value="45" min="5" max="240" step="5"><div style="height:8px"></div><button class="btn p" onclick="decide('confirm')">Confirm order</button>`;
+    else if (subtab === "counter") h += `<label class="l">New price or time</label><input class="in" id="note" placeholder="e.g. Rs 1200 total, or 9 baje"><div style="height:8px"></div><button class="btn" onclick="decide('counter')">Send counter</button>`;
+    else h += `<label class="l">Reason (relayed politely)</label><input class="in" id="note" placeholder="e.g. chicken khatam"><div style="height:8px"></div><button class="btn" onclick="decide('reject')">Reject</button>`;
+  } else if (sel.kind === "order" && row.status === "confirmed") {
+    h += `<div class="info">Confirmed · ETA ${row.eta_minutes} min, ready at ${hhmm(row.ready_at)}</div><button class="btn" onclick="delivered(${row.id})">✅ Mark delivered</button>`;
+  } else if (sel.kind === "order") h += `<div class="info">Status: ${esc(pretty(row.status))}</div>`;
+  if (conv.id && !["closed", "blocked"].includes(conv.state)) {
+    const paused = !!conv.agent_paused;
+    h += `<div class="dk-h">Chat control</div>`;
+    h += paused ? `${chip("agent paused · you are replying", "amber")}<div style="height:8px"></div><button class="btn" onclick="pause(${conv.id}, false)">🤖 Hand back to agent</button>` : `<button class="btn" onclick="pause(${conv.id}, true)">✋ Take over this chat</button>`;
+    const tpls = S.rules["chat.templates"] || [];
+    if (tpls.length) h += `<div style="font-size:11px;color:#6b7c7d;margin:10px 0 6px">Quick replies · one tap sends</div>` + tpls.map(t => `<button class="btn sm" style="margin-bottom:6px;text-align:left;font-weight:500" onclick="chefSend(${conv.id}, ${JSON.stringify(t).replace(/"/g, "&quot;")})">${esc(t)}</button>`).join("");
+    h += `<form class="chatform" onsubmit="event.preventDefault(); chefSend(${conv.id}, this.t.value); this.t.value='';"><input class="in" name="t" placeholder="Type to the customer yourself…"><button class="btn" type="submit">Send</button></form>`;
+  }
+  h += `<div class="dk-h">Transcript</div><div id="transcript"></div></div>`;
+  box.hidden = false; box.innerHTML = h;
+  if (conv.id) $("transcript").innerHTML = bubbles(await api("/api/messages/" + conv.id), name, phone);
+}
+function bubbles(msgs, name, phone) {
+  let h = `<div class="dk-chatwrap"><div class="dk-chathead">${av(name, 32)}<div><div class="n">${esc(name)}</div><div class="s">${esc(phone)} · online</div></div><div class="r">Customer Agent · live</div></div><div class="dk-panel"><div class="dk-day"><span>Today</span></div>`;
+  if (!msgs.length) h += `<div class="dk-empty" style="background:rgba(255,255,255,.7)">No messages yet.</div>`;
+  for (const m of msgs) {
+    const cust = m.direction === "in", chef = m.source === "chef";
+    h += `<div class="dk-row ${cust ? "cust" : "agent"}"><div class="dk-bubble ${cust ? "cust" : chef ? "chef" : "agent"}">${esc(m.text)}<span class="ts">${hhmm(m.ts)}${cust ? "" : '<span class="tick">✓✓</span>'}</span></div>`;
+    if (!cust && !chef) { const why = (m.reason || "").split(" | guards:")[0]; const fb = String(m.source || "").startsWith("fallback"); h += `<div class="dk-sub">${m.state_after ? `<span class="why">${esc(pretty(m.state_after))}</span>` : ""}${why && !/^(heuristic|llm)$/.test(why) ? `<span class="why">${esc(why.slice(0, 120))}</span>` : ""}${fb ? '<span class="src fb">offline mode</span>' : ""}</div>`; }
+    h += `</div>`;
+  }
+  return h + `</div></div>`;
+}
+async function decide(decision) {
+  const eta = decision === "confirm" ? +($("eta").value || 45) : null, note = decision !== "confirm" ? ($("note").value || "") : "";
+  try { const r = await api("/api/decide", {order_id: sel.id, decision, eta_minutes: eta, note}); lastMsg = r.customer_message; lastTurn = new Set(["Chef"]); } catch (e) { toast("Error: " + e.message); }
+  await refresh();
+}
+async function delivered(id) { await api("/api/delivered/" + id, {}); lastTurn = new Set(["Chef"]); refresh(); }
+async function pause(id, p) { await api("/api/pause", {conversation_id: id, paused: p}); refresh(); }
+async function chefSend(id, text) { if (!text || !text.trim()) return; await api("/api/send", {conversation_id: id, text: text.trim()}); lastTurn = new Set(["Chef"]); refresh(); }
+
+/* ---------- live chat ---------- */
+function renderPicker() {
+  const p = $("pick"), cur = p.value; const seen = new Set();
+  let opts = `<option value="">New customer</option>`;
+  for (const c of S.conversations) { if (!c.phone || seen.has(c.phone)) continue; seen.add(c.phone); opts += `<option value="${esc(c.phone)}" data-name="${esc(c.name === c.phone ? "" : c.name || "")}">${esc(c.name || "Customer")} · ${esc(c.phone)} · ${esc(pretty(c.state))}</option>`; }
+  p.innerHTML = opts; p.value = [...p.options].some(o => o.value === cur) ? cur : "";
+  $("quick").innerHTML = DEMO.map((l, i) => `<button class="btn sm" style="margin-bottom:6px;text-align:left;font-weight:500" onclick="quick(${i})">${i + 1}. ${esc(l)}</button>`).join("");
+}
+function pickChange() { const p = $("pick"); const o = p.options[p.selectedIndex]; if (p.value) { $("phone").value = p.value; $("cname").value = o.dataset.name || ""; } $("newcust").style.display = p.value ? "none" : "block"; loadChat(); }
 async function loadChat() {
-  const c = convFor($("phone").value.trim()); const box = $("chat");
-  if (!c) { box.innerHTML = '<div class="empty">New customer. Say salam!</div>'; return; }
-  const msgs = await api("/api/messages/" + c.id);
-  box.innerHTML = msgs.map(m => `<div class="b ${m.direction === "out" ? "out" : ""}">${esc(m.text)}${m.direction === "out" && m.state_after ? `<span class="why">${esc(STATE[m.state_after] || m.state_after)}${m.source && m.source.startsWith("fallback") ? " · offline mode" : ""}</span>` : ""}</div>`).join("");
-  box.scrollTop = box.scrollHeight;
+  const phone = $("phone").value.trim(), name = $("cname").value.trim();
+  const c = S && S.conversations.find(x => x.phone === phone);
+  const msgs = c ? await api("/api/messages/" + c.id) : [];
+  $("chatbox").innerHTML = bubbles(msgs, name || (c && c.name) || "Customer", phone);
+  const pnl = $("chatbox").querySelector(".dk-panel"); if (pnl) pnl.scrollTop = pnl.scrollHeight;
 }
-function pick(phone, name) { $("phone").value = phone; $("cname").value = name; loadChat(); }
-function quick(t) { $("text").value = t; sendChat(); }
+function quick(i) { $("text").value = DEMO[i]; sendChat(); }
 async function sendChat() {
-  const text = $("text").value.trim(); if (!text || busy) return;
-  busy = true; $("sendbtn").disabled = true; $("sendbtn").textContent = "…";
-  try { await api("/api/chat", {phone: $("phone").value.trim(), name: $("cname").value.trim() || null, text}); $("text").value = ""; }
-  catch (e) { flash("Error: " + e.message); }
-  busy = false; $("sendbtn").disabled = false; $("sendbtn").textContent = "Send"; refresh();
+  const text = $("text").value.trim(), phone = $("phone").value.trim(); if (!text || busy) return;
+  if (!phone) { toast("Enter a phone number first."); return; }
+  busy = true; $("sendbtn").disabled = true; $("sendbtn").textContent = "typing…";
+  try {
+    const out = await api("/api/chat", {phone, name: $("cname").value.trim() || null, text}); $("text").value = "";
+    lastTurn = new Set(["Customer Agent"]); if (out.guards && out.guards.length) lastTurn.add("Guard");
+    if (out.source === "paused") toast("You have taken over this chat: the agent stayed quiet. Reply from the Orders drawer.");
+    else if (String(out.source || "").startsWith("fallback")) toast("Assistant is in offline mode for this reply; your rules still applied.");
+  } catch (e) { toast("Error: " + e.message); }
+  busy = false; $("sendbtn").disabled = false; $("sendbtn").textContent = "Send";
+  await refresh(); loadChat();
 }
-async function decide(id, decision) {
-  let eta = null, note = "";
-  if (decision === "confirm") eta = parseInt($("eta" + id).value || "40", 10);
-  else { note = prompt(decision === "counter" ? "New price or time (relayed politely):" : "Reason (relayed politely):") || ""; if (note === null) return; }
-  try { const r = await api("/api/decide", {order_id: id, decision, eta_minutes: eta, note}); flash("Customer gets: " + r.customer_message); } catch (e) { flash("Error: " + e.message); }
-  refresh();
+
+/* ---------- menu & rules ---------- */
+let menuFilled = false;
+function renderMenu() {
+  if (!menuFilled || !document.activeElement || !$("tab-menu").contains(document.activeElement)) {
+    $("edtable").innerHTML = `<tr><th>Item</th><th>Price</th><th>Floor</th><th>Prep min</th><th>Capacity</th><th>Available</th></tr>` + S.menu.map(m => `<tr data-id="${esc(m.id)}"><td><b>${esc(m.name)}</b></td><td><input type="number" name="price" value="${m.price}"></td><td><input type="number" name="floor" value="${m.floor_price}"></td><td><input type="number" name="prep" value="${m.prep_minutes}"></td><td><input type="number" name="cap" value="${m.daily_capacity}"></td><td><input type="checkbox" name="av" ${m.available_today ? "checked" : ""}></td></tr>`).join("");
+    const r = S.rules; $("r-shop").value = r["shop.name"] || ""; $("r-sig").value = r["chat.signature"] || ""; $("r-greet").value = r["chat.greeting"] || ""; $("r-tone").value = r["chat.tone"] || "warm"; $("r-lang").value = r["chat.language"] || "roman_urdu"; $("r-tpl").value = (r["chat.templates"] || []).join("\n");
+    $("r-style").value = r["negotiation.style"] || "bundle_first"; $("r-disc").value = r["negotiation.max_discount_pct"]; $("r-rounds").value = r["negotiation.max_rounds"]; $("r-hours").value = r["kitchen.hours"] || ""; $("r-buf").value = r["kitchen.buffer_minutes"]; $("r-par").value = r["kitchen.max_parallel_orders"]; $("r-areas").value = JSON.stringify(r["delivery.areas"] || {}); $("r-pickup").checked = r["delivery.pickup_allowed"] !== false;
+    menuFilled = true;
+  }
+  $("menucards").innerHTML = S.menu.map(m => { const cap = m.daily_capacity || 0, sold = m.sold_today || 0, pct = cap ? Math.min(100, Math.round(sold * 100 / cap)) : 0;
+    return `<div class="dk-item ${m.available_today ? "" : "off"}"><div class="n"><span>${esc(m.name)}</span><span class="p">Rs ${m.price}</span></div><div class="d">${esc(m.description || "")}</div>
+      <div class="row">${chip("floor " + m.floor_price, "amber")}${chip(m.prep_minutes + " min", "blue")}${m.available_today ? "" : chip("not today", "red")}</div>
+      <div class="row" style="margin-top:6px">${(m.add_ons || []).map(a => chip(`+${a.name} ${a.price || 0}`, "grey")).join("")}${(m.allergens || []).map(a => chip(a, "red")).join("")}</div>
+      <div class="dk-bar"><i style="width:${pct}%"></i></div><div class="cap"><span>sold ${sold} / ${cap}</span><span>${Math.max(0, cap - sold)} left</span></div>
+      <div style="margin-top:8px"><button class="btn sm" onclick="avail('${m.id}', ${m.available_today ? "false" : "true"})">${m.available_today ? "🚫 Mark sold out" : "✅ Back on"}</button></div></div>`; }).join("");
+  const r = S.rules, areas = r["delivery.areas"] || {};
+  $("rulesum").innerHTML = [`Haggling: ${String(r["negotiation.style"] || "").replace(/_/g, " ")}, never below floor, max ${r["negotiation.max_discount_pct"] || 0}% off`, `Up to ${r["negotiation.max_rounds"] || 3} counter-offers, then it asks you`,
+    `Kitchen ${r["kitchen.hours"] || ""} · ${r["kitchen.buffer_minutes"] || 0} min buffer · ${r["kitchen.max_parallel_orders"] || 0} orders at once`, "Delivers to " + (Object.entries(areas).map(([a, f]) => `${a} (Rs ${f})`).join(", ") || "nowhere yet") + (r["delivery.pickup_allowed"] !== false ? " · pickup allowed" : ""),
+    `Tone: ${r["chat.tone"] || "warm"} · ${String(r["chat.language"] || "").replace(/_/g, " ")}`].map(t => `<div class="dk-rule">${esc(t)}</div>`).join("");
 }
-async function delivered(id) { await api("/api/delivered/" + id, {}); refresh(); }
-async function avail(id, on) { await api("/api/menu/available", {item_id: id, available: on}); flash(on ? "Back on the menu" : "Marked sold out; the assistant stops offering it now"); refresh(); }
-async function price(id, p, f) {
-  const m = S.menu.find(x => x.id === id); const price = p !== null ? parseInt(p, 10) : m.price; const floor = f !== null ? parseInt(f, 10) : m.floor_price;
-  try { await api("/api/menu/price", {item_id: id, price, floor_price: floor}); flash(`${m.name}: Rs ${price}, floor Rs ${floor}`); } catch (e) { flash("Not saved: floor must be ≤ price"); }
-  refresh();
+async function saveMenu() {
+  const rows = [...$("edtable").querySelectorAll("tr[data-id]")]; let n = 0;
+  for (const tr of rows) { const g = k => tr.querySelector(`[name=${k}]`); try { await api("/api/menu/item", {item_id: tr.dataset.id, price: +g("price").value, floor_price: +g("floor").value, prep_minutes: +g("prep").value, daily_capacity: +g("cap").value, available_today: g("av").checked}); n++; } catch (e) { toast(`${tr.dataset.id}: ${e.message}`); } }
+  toast(`Saved ${n} items; the assistant uses the new prices from the next reply.`); menuFilled = false; refresh();
 }
-async function resetDemo() { if (!confirm("Clear all chats and orders?")) return; await api("/api/reset", {}); refresh(); }
-$("phone").addEventListener("change", loadChat);
-refresh(); setInterval(refresh, 4000);
+async function saveProfile() {
+  if (!$("r-shop").value.trim() || !$("r-sig").value.trim() || !$("r-greet").value.trim()) return toast("Shop name, signature and greeting cannot be empty");
+  await api("/api/rules", {rules: {"shop.name": $("r-shop").value.trim(), "chat.signature": $("r-sig").value.trim(), "chat.greeting": $("r-greet").value.trim(), "chat.tone": $("r-tone").value, "chat.language": $("r-lang").value, "chat.templates": $("r-tpl").value.split("\n").map(s => s.trim()).filter(Boolean)}});
+  toast("Profile saved"); menuFilled = false; refresh();
+}
+async function saveRules() {
+  let areas; try { areas = JSON.parse($("r-areas").value || "{}"); } catch (e) { return toast("Delivery areas must be JSON like {\"Gulshan\":150}"); }
+  if (!/^\d{2}:\d{2}-\d{2}:\d{2}$/.test($("r-hours").value)) return toast("Kitchen hours must look like 11:00-22:00");
+  await api("/api/rules", {rules: {"negotiation.style": $("r-style").value, "negotiation.max_discount_pct": +$("r-disc").value, "negotiation.max_rounds": +$("r-rounds").value, "kitchen.hours": $("r-hours").value, "kitchen.buffer_minutes": +$("r-buf").value, "kitchen.max_parallel_orders": +$("r-par").value, "delivery.areas": areas, "delivery.pickup_allowed": $("r-pickup").checked}});
+  toast("Rules saved; they apply to the next reply."); menuFilled = false; refresh();
+}
+async function avail(id, on) { await api("/api/menu/available", {item_id: id, available: on}); toast(on ? "Back on the menu" : "Marked sold out; the assistant stops offering it now"); menuFilled = false; refresh(); }
+
+/* ---------- activity ---------- */
+function renderActivity() {
+  const nodes = [["Customer", "WhatsApp", "asks, haggles, orders", lastTurn.has("Customer")], ["Your assistant", "talks for you", "menu, prices, add-ons, delivery details", lastTurn.has("Customer Agent")], ["Your rules", "always applied", "floor price · capacity · timing · areas · safety", lastTurn.has("Guard")], ["You", "one tap", "confirm · counter · decline", lastTurn.has("Chef")]];
+  $("flow").innerHTML = nodes.map(([k, t, s, on], i) => (i ? `<div class="dk-arrow">›</div>` : "") + `<div class="dk-node ${on ? "active" : ""}"><div class="k">${k}</div><div class="t">${t}</div><div class="s">${s}</div></div>`).join("");
+  const r = S.report || {};
+  $("report").innerHTML = kpis([["Revenue (confirmed)", `Rs ${(r.revenue || 0).toLocaleString()}`, `${r.confirmed || 0} orders · ${r.delivered || 0} delivered`, "#2b8a3e"], ["Margin protected", `Rs ${(r.above_floor || 0).toLocaleString()}`, `${r.lowballs_held || 0} lowball offers held at floor`, "#F0A634"], ["Chats handled", r.chats || 0, `${r.blocked || 0} blocked · ${r.rejected || 0} rejected`, "#1f4f8a"], ["Your effort", `${r.chef_taps || 0} taps`, `vs ${r.auto_replies || 0} replies your assistant wrote`, "#5b3fa0"]]);
+  $("topitems").innerHTML = (r.top_items || []).map(([n, q]) => `<div class="dk-rule"><b>${esc(n)}</b> · ${q} sold</div>`).join("");
+  const rows = (S.audit || []).filter(a => a.action !== "paused");
+  $("log").innerHTML = rows.length ? rows.map(a => { let reason = String(a.reason || ""); if (a.action === "reply" && reason.includes("->")) { const t = reason.split(";"); reason = (t.slice(2).join(";").trim()).split(" | guards:")[0] || pretty(t[0].split("->").pop().trim()); }
+    for (const [x, y] of [["payload", "chat"], ["bundle_first", "bundle-first"], ["hand off to chef", "sent to you"], ["handoff to chef", "sent to you"], ["the chef", "you"], ["chef", "you"], ["sweetener", "extra"], ["cart state", "order"], ["cart", "order"], ["_", " "]]) reason = reason.split(x).join(y);
+    const who = AGENT[a.agent] || String(a.agent || "").replace(/_/g, " ");
+    return `<div class="dk-logrow"><span class="t">#${a.id}</span><span class="a ${esc(a.agent)}">${esc(who)}</span><span>${esc(ACTIONS[a.action] || String(a.action || "").replace(/_/g, " "))}</span><span class="r" title="${esc(reason)}">${esc(reason)}</span></div>`; }).join("") : `<div class="dk-empty">Nothing happened yet. Start a chat.</div>`;
+}
+
+/* ---------- sidebar ---------- */
+async function resetDemo() { if (!confirm("Clear all chats and orders and reload the menu?")) return; await api("/api/reset", {}); sel = null; menuFilled = false; toast("Demo reset"); refresh(); }
+async function seedDemo() { toast("Seeding demo conversations…"); try { await api("/api/seed", {}); } catch (e) { toast("Seed failed: " + e.message); } menuFilled = false; refresh(); }
+
+refresh(); setInterval(() => { if (!busy) refresh(); }, 5000);
 </script>
 </body>
 </html>
