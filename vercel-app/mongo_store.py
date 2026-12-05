@@ -10,7 +10,7 @@ whole dict; never addressed with a dotted `$set` path.
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -53,9 +53,21 @@ class MongoStore:
         db.chef_orders.create_index([("shop_id", ASCENDING), ("status", ASCENDING)])
         db.audit.create_index([("shop_id", ASCENDING), ("seq", DESCENDING)])
         db.rate_limits.create_index([("key", ASCENDING)], unique=True)
+        db.rate_limits.create_index([("expires_at", ASCENDING)], expireAfterSeconds=0)
 
     def for_shop(self, shop_id: str) -> "ShopStore":
         return ShopStore(self, str(shop_id))
+
+    def rate_limit_hit(self, key: str, limit: int, window_s: int, now: datetime) -> bool:
+        """Fixed window per key: True when this call is past `limit` hits inside `window_s` seconds."""
+        doc = self.db.rate_limits.find_one({"key": key})
+        if not doc or doc.get("expires_at") is None or doc["expires_at"] <= now:
+            self.db.rate_limits.replace_one(
+                {"key": key}, {"key": key, "count": 1, "expires_at": now + timedelta(seconds=window_s)}, upsert=True)
+            return False
+        doc = self.db.rate_limits.find_one_and_update({"key": key}, {"$inc": {"count": 1}},
+                                                      return_document=ReturnDocument.AFTER)
+        return int(doc.get("count", 0)) > limit
 
     def next_seq(self, shop_id: str, name: str) -> int:
         """Per-shop integer counter stored on the shop document (audit_seq, conv_seq, ...)."""

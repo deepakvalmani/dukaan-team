@@ -4,14 +4,17 @@ from __future__ import annotations
 import secrets
 from pathlib import Path
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
+from pydantic import BaseModel
 
 import auth
 import config
+import customer_agent as agent
 import shops
 from agents import llm_available
 from config import SESSION_COOKIE, SESSION_DAYS
+from mongo_store import ShopStore
 
 HERE = Path(__file__).resolve().parent
 router = APIRouter()
@@ -82,6 +85,67 @@ def logout(request: Request):
     resp = RedirectResponse("/", status_code=303)
     resp.delete_cookie(SESSION_COOKIE, path="/")
     return resp
+
+
+# ---------- public chat link (no sign-in; one shop per slug) ----------
+class PublicChatIn(BaseModel):
+    phone: str
+    name: str | None = None
+    text: str
+
+
+SLOW_DOWN = {"roman_urdu": "Thora rukiye, bohat messages aa gaye. 10 min baad try karein.",
+             "english": "Please slow down, too many messages. Try again in 10 minutes."}
+
+
+def _public_shop(request: Request, slug: str) -> tuple[dict, "ShopStore"]:
+    mstore = request.app.state.mstore
+    shop = mstore.db.shops.find_one({"slug": slug, "setup_done": True})
+    if not shop:
+        raise HTTPException(404, "no such kitchen")
+    shop["_id"] = str(shop["_id"])
+    request.state.shop = shop
+    return shop, auth.bind(request, shop)
+
+
+def _clean_phone(phone: str) -> str:
+    return "".join(ch for ch in (phone or "") if ch.isdigit() or ch in "+-")[:20]
+
+
+@router.get("/c/{slug}")
+def public_chat_page(request: Request, slug: str):
+    shop, st = _public_shop(request, slug)
+    rules = st.all_rules()
+    return _templates(request).TemplateResponse(request, "public_chat.html", {
+        "shop": shop, "slug": slug, "greeting": rules.get("chat.greeting") or f"Welcome to {shop['name']}!",
+        "english": rules.get("chat.language") == "english", "menu": st.menu_items(available_only=True)})
+
+
+@router.post("/api/public/{slug}/chat")
+def public_chat(request: Request, slug: str, body: PublicChatIn):
+    shop, st = _public_shop(request, slug)
+    phone, text = _clean_phone(body.phone), (body.text or "").strip()
+    if not phone or not text:
+        raise HTTPException(400, "phone and text required")
+    if request.app.state.mstore.rate_limit_hit(f"pub:{slug}:{phone}", 20, 600, auth.utcnow()):
+        lang = st.rule("chat.language") or "roman_urdu"
+        return JSONResponse({"reply": SLOW_DOWN.get(lang, SLOW_DOWN["roman_urdu"]), "rate_limited": True}, status_code=429)
+    return agent.handle_inbound(st, phone, (body.name or "").strip()[:60] or None, text[:2000], channel="web")
+
+
+@router.get("/api/public/{slug}/messages")
+def public_messages(request: Request, slug: str, phone: str = ""):
+    shop, st = _public_shop(request, slug)
+    phone = _clean_phone(phone)
+    cust = request.app.state.mstore.db.customers.find_one({"shop_id": shop["_id"], "phone": phone}, {"_id": 1}) if phone else None
+    if not cust:
+        return {"messages": [], "state": None}
+    conv = request.app.state.mstore.db.conversations.find_one(
+        {"shop_id": shop["_id"], "customer_id": str(cust["_id"])}, sort=[("seq", -1)])
+    if not conv:
+        return {"messages": [], "state": None}
+    msgs = [{"direction": m["direction"], "text": m["text"], "ts": m.get("ts")} for m in st.messages(conv["_id"], limit=60)]
+    return {"messages": msgs, "state": conv.get("state"), "agent_paused": bool(conv.get("agent_paused"))}
 
 
 @router.get("/dashboard.jpg")
