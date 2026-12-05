@@ -30,6 +30,7 @@ except Exception:  # pragma: no cover
 
 from ui import styles
 from ui.board import render_board, render_drawer
+from ui.chat import render_chat
 
 st.set_page_config(page_title="Amna's Kitchen · Dukaan Team", page_icon="🍛", layout="wide")
 styles.inject()
@@ -111,7 +112,7 @@ with tab_orders:
         render_board(store)
 
 with tab_chat:
-    st.caption("Live chat simulator lands in the next commit.")
+    render_chat(store, run_agent, DEMO_LINES)
 
 with tab_menu:
     st.caption("Menu & rules land in a later commit.")
