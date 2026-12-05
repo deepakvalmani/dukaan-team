@@ -7,7 +7,7 @@ from typing import Any
 
 import streamlit as st
 
-from ui.styles import bubbles_html, chip, esc
+from ui.styles import avatar, bubbles_html, chip, esc
 
 NEGOTIATING_STATES = ("browsing", "asking", "building_cart", "negotiating", "collecting_details")
 LOST_STATES = ("rejected", "blocked")
@@ -166,20 +166,22 @@ def render_card(store, kind: str, row: dict, key: str, await_: bool = False) -> 
         where += f" · {shown_time}"
     status_bits = ""
     if kind == "order":
-        status_bits = chip(row.get("status", ""), "blue")
-        if row.get("status") == "confirmed":
+        status = row.get("status", "")
+        status_bits = chip(status.replace("_", " "), "amber" if status == "awaiting_chef" else "blue")
+        if status == "confirmed":
             status_bits += chip(f"ETA {row.get('eta_minutes', '?')} min · ready {hhmm(row.get('ready_at'))}", "green")
     else:
-        status_bits = chip(row.get("state", ""), "blue")
+        status_bits = chip(str(row.get("state", "")).replace("_", " "), "blue")
     tail = last_message(store, conv_id, row)
+    pulse = '<span class="dk-pulse"></span>' if await_ else ""
     html = (
         f'<div class="dk-card {"await" if await_ else ""}">'
-        f'<div><span class="name">{esc(name)}</span><span class="phone">{esc(phone)}</span></div>'
+        f'<div class="head">{avatar(name)}<div><div class="name">{pulse}{esc(name)}</div><div class="phone">{esc(phone)}</div></div>'
+        f'<div class="price"><div class="v">Rs {total}</div><div class="f">floor Rs {floor}</div></div></div>'
         f'<div class="items">{esc(items_line(cart))}</div>'
-        f'<div>{margin_chip(total, floor) if cart else ""}{status_bits}'
-        f'<span class="dk-chip grey">Rs {total}</span></div>'
-        f'<div class="meta">{esc(where)} · {elapsed_min(row)} min ago</div>'
-        f'<div class="last">“{esc(tail[:90])}”</div></div>'
+        f'<div class="chips">{margin_chip(total, floor) if cart else ""}{status_bits}</div>'
+        f'<div class="meta"><span>{esc(where)}</span><span>{elapsed_min(row)} min ago</span></div>'
+        f'<div class="last">{esc(tail[:90])}</div></div>'
     )
     st.markdown(html, unsafe_allow_html=True)
     if st.button("Open", key=f"open_{key}", use_container_width=True):
@@ -188,9 +190,12 @@ def render_card(store, kind: str, row: dict, key: str, await_: bool = False) -> 
         st.rerun()
 
 
+COL_COLORS = {"Negotiating": "#1f4f8a", "Awaiting you": "#F0A634", "Confirmed": "#2b8a3e", "Rejected / Lost": "#9b2a1f"}
+
+
 def _colhead(title: str, n: int, await_: bool = False) -> None:
-    st.markdown(f'<div class="dk-colhead {"await" if await_ else ""}">{esc(title)}'
-                f'<span class="dk-badge">{n}</span></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="dk-colhead {"await" if await_ else ""}" style="--c:{COL_COLORS.get(title, "#9fb3b4")}">'
+                f'<span>{esc(title)}</span><span class="dk-badge">{n}</span></div>', unsafe_allow_html=True)
 
 
 def _empty(text: str) -> None:
@@ -239,8 +244,11 @@ def render_drawer(store, agent) -> None:
         return
     name, phone = customer_of(store, row)
     conv_id = row.get("conversation_id") if sel["kind"] == "order" else row.get("id")
-    head, close = st.columns([5, 1])
-    head.subheader(f"{name} · {phone}")
+    head, close = st.columns([6, 1])
+    status = row.get("status") if sel["kind"] == "order" else row.get("state")
+    head.markdown(f'<div class="dk-drawer"><div class="hd">{avatar(name, 44)}<div><div class="n">{esc(name)}</div>'
+                  f'<div class="p">{esc(phone)} · {chip(str(status or "").replace("_", " "), "amber" if status == "awaiting_chef" else "blue")}</div></div></div></div>',
+                  unsafe_allow_html=True)
     if close.button("✕", key="drawer_close"):
         st.session_state.pop("selected", None)
         st.session_state.pop("last_result", None)
@@ -248,27 +256,36 @@ def render_drawer(store, agent) -> None:
 
     res = st.session_state.get("last_result")
     if res and res.get("key") == f"{sel['kind']}:{sel['id']}":
-        st.success(f"Customer gets: “{res['msg']}”")
+        st.markdown(f'<div class="dk-msgbox">📲 Customer gets: “{esc(res["msg"])}”</div>', unsafe_allow_html=True)
 
     cart = cart_of(row)
     if cart:
-        st.caption("Cart")
-        st.table([{"Item": c.get("name", c.get("item_id")), "Qty": c.get("qty", 1),
-                   "Unit Rs": c.get("unit_price", 0),
-                   "Add-ons": ", ".join(a.get("name", "") for a in (c.get("add_ons") or [])) or "—"}
-                  for c in cart])
         delivery = delivery_of(row)
+        if not delivery and conv_id is not None:
+            delivery = delivery_of(store.conversation(conv_id) or {})
         fee = int(delivery.get("fee", 0) or 0)
         if sel["kind"] == "order":
             total, floor = int(row.get("total", 0) or 0), int(row.get("floor_total", 0) or 0)
         else:
             total, floor = cart_totals(store, cart, fee)
-        st.markdown(f"**Total Rs {total}** · floor Rs {floor} {margin_chip(total, floor)}"
-                    + (f" · {esc(delivery.get('mode', ''))} {esc(delivery.get('area') or '')} fee Rs {fee}" if delivery else ""),
-                    unsafe_allow_html=True)
+        rows_html = "".join(
+            f'<tr><td>{esc(c.get("name", c.get("item_id")))}'
+            + (f'<div style="font-size:11px;color:#8a9a9b">+ {esc(", ".join(a.get("name", "") for a in c.get("add_ons") or []))}</div>'
+               if c.get("add_ons") else "")
+            + f'</td><td class="r">{c.get("qty", 1)}</td><td class="r">{c.get("unit_price", 0)}</td>'
+            f'<td class="r">{int(c.get("qty", 1) or 1) * int(c.get("unit_price", 0) or 0)}</td></tr>' for c in cart)
+        if fee:
+            rows_html += f'<tr><td>Delivery · {esc(delivery.get("area") or "")}</td><td></td><td></td><td class="r">{fee}</td></tr>'
+        req = fmt_time(row.get("requested_time") or (store.conversation(conv_id) or {}).get("requested_time") if conv_id else "")
+        st.markdown(
+            f'<table class="dk-cart"><tr><th>Item</th><th class="r">Qty</th><th class="r">Unit</th><th class="r">Rs</th></tr>{rows_html}</table>'
+            f'<div class="dk-total"><div>{margin_chip(total, floor)} '
+            f'<span style="font-size:12px;color:#6b7c7d">{esc((delivery.get("mode") or "").title())}'
+            f'{" · " + esc(req) if req else ""}</span></div><div class="v">Rs {total}</div></div>',
+            unsafe_allow_html=True)
 
     if sel["kind"] == "order" and row.get("status") == "awaiting_chef":
-        st.caption("Your call")
+        st.markdown('<div class="dk-h">Your call</div>', unsafe_allow_html=True)
         t_confirm, t_counter, t_reject = st.tabs(["Confirm", "Counter", "Reject"])
         with t_confirm:
             eta = st.number_input("ETA minutes", min_value=5, max_value=240, value=45, step=5, key="eta_in")
@@ -287,9 +304,9 @@ def render_drawer(store, agent) -> None:
         st.info(f"Status: {row.get('status')}" + (f" · ETA {row.get('eta_minutes')} min, ready at {hhmm(row.get('ready_at'))}"
                                                   if row.get("status") == "confirmed" else ""))
 
-    st.caption("Transcript")
+    st.markdown('<div class="dk-h">Transcript</div>', unsafe_allow_html=True)
     msgs = store.messages(conv_id, limit=50) if conv_id is not None else []
-    st.markdown(bubbles_html(msgs), unsafe_allow_html=True)
+    st.markdown(bubbles_html(msgs, header=(name, phone)), unsafe_allow_html=True)
 
 
 def _decide(store, agent, sel: dict, decision: str, eta_minutes: int | None = None, note: str = "") -> None:

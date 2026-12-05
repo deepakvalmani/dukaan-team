@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from ui.styles import bubbles_html
+from ui.styles import avatar, bubbles_html, esc
 
 
 def _customer_options(store) -> list[tuple[str, str, str | None]]:
@@ -23,7 +23,7 @@ def render_chat(store, run_agent, demo_lines: list[str]) -> None:
     left, centre = st.columns([1, 2.6])
 
     with left:
-        st.caption("Customer")
+        st.markdown('<div class="dk-h">Who is typing?</div>', unsafe_allow_html=True)
         opts = _customer_options(store)
         labels = ["New customer"] + [o[0] for o in opts]
         pick = st.selectbox("Who is typing?", labels, key="chat_pick", label_visibility="collapsed")
@@ -32,16 +32,19 @@ def render_chat(store, run_agent, demo_lines: list[str]) -> None:
             name = st.text_input("Name (optional)", value="", key="chat_name") or None
         else:
             _, phone, name = opts[labels.index(pick) - 1]
-            st.markdown(f"**{name or 'Customer'}**  \n`{phone}`")
-        st.caption("Quick replies (demo script)")
+            st.markdown(f'<div class="dk-card"><div class="head">{avatar(name or "Customer")}<div><div class="name">'
+                        f'{esc(name or "Customer")}</div><div class="phone">{esc(phone)}</div></div></div></div>',
+                        unsafe_allow_html=True)
+        st.markdown('<div class="dk-h">Judge script</div>', unsafe_allow_html=True)
         for i, line in enumerate(demo_lines):
-            if st.button(line, key=f"quick_{i}", use_container_width=True):
+            if st.button(f"{i + 1}. {line}", key=f"quick_{i}", use_container_width=True):
                 _send(store, run_agent, phone, name, line)
+        st.caption("The agent answers live from Gemini inside the chef's rules. Every reply shows its state and reason.")
 
     with centre:
         conv_id = _conv_id_for(store, phone)
         msgs = store.messages(conv_id, limit=50) if conv_id is not None else []
-        st.markdown(bubbles_html(msgs), unsafe_allow_html=True)
+        st.markdown(bubbles_html(msgs, header=(name or "Customer", phone)), unsafe_allow_html=True)
         with st.form("chat_form", clear_on_submit=True, border=False):
             c1, c2 = st.columns([5, 1])
             text = c1.text_input("Message", key="chat_text", placeholder="Type as the customer…",
